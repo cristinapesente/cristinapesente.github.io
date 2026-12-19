@@ -151,7 +151,10 @@ function enquadrar() {
   const visiveis = lista.filter(cabeNaTerra);
   const naRua = visiveis.filter((a) => a.km <= ZOOM_RUA_KM);
   const alvo = estado.foco != null ? lista[estado.foco] : (naRua.at(-1) || visiveis.at(-1));
-  const padding = largo() ? { top: 90, left: 40, right: 400, bottom: 40 } : { top: 80, left: 24, right: 24, bottom: 24 };
+  // Espaço livre para a barra do topo e, no computador, para o painel à direita.
+  const topo = document.querySelector('.barra').getBoundingClientRect().bottom + 16;
+  const painel = document.querySelector('.painel').offsetWidth + 40;
+  const padding = largo() ? { top: topo, left: 70, right: painel, bottom: 60 } : { top: topo, left: 24, right: 24, bottom: 40 };
   if (!alvo || !cabeNaTerra(alvo) || alvo.km > 2500) {
     // Anéis enormes: mostra o globo inteiro girado para a pessoa.
     const zoom = !alvo || !cabeNaTerra(alvo) ? 0.9 : Math.max(0.9, Math.min(3, Math.log2(16000 / alvo.km) + 0.6));
@@ -272,7 +275,6 @@ $('minha-localizacao').addEventListener('click', () => {
     () => avisar('Não foi possível obter a localização. Busque o endereço ou arraste o pin.'),
     { enableHighAccuracy: true, timeout: 10000 });
 });
-$('ir-pin').addEventListener('click', enquadrar);
 
 // Trocar o tamanho ou o anel em foco mexe só na câmera, nunca na localização.
 $('tamanhos').addEventListener('click', (e) => {
@@ -355,6 +357,8 @@ async function carregarJson(url) {
 const dados = Promise.allSettled([carregarJson('dados/marcos.json'), carregarJson('dados/cidades.json')]);
 desenharPainel();
 mapa.on('load', async () => {
+  // No celular os créditos começam recolhidos (botão ⓘ), para não cobrir o mapa.
+  if (!largo()) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
   await prepararCamadas();
   const [m, c] = await dados;
   if (m.status === 'fulfilled') marcos = lerMarcos(m.value);
