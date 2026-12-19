@@ -59,10 +59,7 @@ export const CATEGORIAS = {
 };
 
 /** Fontes de mapa raster (todas gratuitas, com crédito exibido). */
-const carto = (estilo) => ['a', 'b', 'c', 'd'].map((sub) => `https://${sub}.basemaps.cartocdn.com/rastertiles/${estilo}/{z}/{x}/{y}@2x.png`);
 export const MAPAS = {
-  ruas: (escuro) => ({ type: 'raster', tiles: carto(escuro ? 'dark_all' : 'voyager'), tileSize: 512, maxzoom: 20,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>' }),
   satelite: () => ({ type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
     tileSize: 256, maxzoom: 19, attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics' }),
 };

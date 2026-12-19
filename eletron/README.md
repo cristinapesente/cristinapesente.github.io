@@ -1,6 +1,6 @@
 # Se você fosse um elétron
 
-Mapa de ruas em que a pessoa coloca um pin na própria casa e escolhe o próprio tamanho: núcleo de urânio, núcleo de oxigênio, próton ou elétron. A página desenha, em escala, onde ficariam as camadas de elétrons do átomo e mostra que quadras, marcos e cidades ficam no caminho. De longe, o mapa vira um globo 3D.
+Mapa de ruas em que a pessoa coloca um pin na própria casa e escolhe o próprio tamanho: núcleo de urânio, núcleo de oxigênio, próton ou elétron. A página desenha, em escala, onde ficariam as camadas de elétrons do átomo e mostra que quadras, marcos e cidades ficam no caminho. De longe, o mapa vira um globo 3D; ao aproximar aparecem países, cidades, bairros, ruas, prédios e números das casas, com nomes em português quando existirem.
 
 Endereço: https://cristinapesente.github.io/eletron/
 
@@ -16,6 +16,8 @@ eletron/
 │   ├── textos.js       formatação e frases (funções puras)
 │   ├── lugares.js      marcos e cidades perto de cada anel (funções puras)
 │   ├── busca.js        cliente do Nominatim (endereços e nome da rua)
+│   ├── estilo.js       monta o estilo do mapa (base vetorial, satélite, globo)
+│   ├── rotulos.js      nomes por zoom: países → cidades → bairros → ruas → números
 │   ├── memoria.js      guarda a localização no navegador (localStorage)
 │   └── app.js          liga o mapa à interface
 ├── dados/
@@ -31,7 +33,7 @@ Não há etapa de build: os arquivos são servidos como estão pelo GitHub Pages
 
 ```sh
 cd eletron
-npm test                # 25 testes, sem dependências (Node 20 ou mais novo)
+npm test                # 33 testes, sem dependências (Node 20 ou mais novo)
 python3 -m http.server  # e abra http://localhost:8000
 ```
 
@@ -52,7 +54,7 @@ O objeto escolhido é ampliado até ter 1,7 m. O mesmo fator multiplica o raio m
 
 | Uso | Serviço | Observação |
 |---|---|---|
-| Mapa de ruas | CARTO (dados do OpenStreetMap) | gratuito para uso não comercial, com crédito |
+| Mapa, nomes, ruas e prédios | OpenFreeMap (dados do OpenStreetMap, estilo Liberty) | gratuito, sem chave; se não carregar, o mapa abre só com satélite |
 | Satélite | Esri World Imagery | com crédito |
 | Endereços e nome da rua | Nominatim (OpenStreetMap) | no máximo 1 requisição por segundo, sem autocompletar; a posição do pin é enviada ao serviço |
 | Fontes | Google Fonts | Baloo 2 e Nunito |
