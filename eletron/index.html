@@ -6,182 +6,49 @@
 <title>Se você fosse um elétron</title>
 <meta name="description" content="Coloque o seu pin no mapa e veja, em escala, por quais ruas, quadras e marcos passariam as camadas de elétrons de um átomo se você tivesse o tamanho do núcleo.">
 <meta name="theme-color" content="#0b1c21">
+<meta property="og:title" content="Se você fosse um elétron">
+<meta property="og:description" content="Um mapa de ruas com as camadas de elétrons de um átomo em escala, a partir da sua casa.">
+<meta property="og:url" content="https://cristinapesente.github.io/eletron/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='16' fill='%23ffc83d'/><circle cx='20' cy='20' r='7' fill='%23ff5a3c' stroke='%2310222a' stroke-width='3'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style>
-:root{--ink:#10222a;--paper:#fffdf7;--acc:#ff5a3c;--teal:#14b8a6;--sun:#ffc83d;--sky:#6c8cff;--mute:#5a6e74;--line:#e4e0d6}
-@media(prefers-color-scheme:dark){:root{--ink:#f3f0e8;--paper:#14232a;--mute:#a7bcc0;--line:#2a3d44}}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{font:16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow:hidden}
-#map{position:fixed;inset:0;background:#cfe3e8}
-h1{font:800 clamp(22px,3vw,32px)/1 "Baloo 2",Nunito,sans-serif;margin:0}
-button,input{font:700 15px Nunito,sans-serif;color:var(--ink)}
-button{min-height:44px;border-radius:999px;border:2px solid var(--ink);background:var(--paper);padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-.top{position:fixed;z-index:1000;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:10px;align-items:center;pointer-events:none}
-.top>*{pointer-events:auto}
-.title{background:var(--paper);border:2px solid var(--ink);border-radius:18px;padding:8px 14px;box-shadow:4px 4px 0 var(--ink)}
-.srch{position:relative;flex:1 1 260px;max-width:420px}
-.srch input{width:100%;min-height:48px;border-radius:999px;border:2px solid var(--ink);background:var(--paper);padding:0 18px;font-size:16px;box-shadow:4px 4px 0 var(--ink)}
-#res{position:absolute;left:0;right:0;top:56px;background:var(--paper);border:2px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:4px 4px 0 var(--ink)}
-#res:empty{display:none}
-#res button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;justify-content:flex-start;text-align:left;font-weight:600;min-height:48px;padding:6px 14px;line-height:1.2}
-#res small{display:block;color:var(--mute);font-weight:500}
-.tools{display:flex;gap:8px;flex-wrap:wrap}
-.tools button{box-shadow:3px 3px 0 var(--ink)}
-.panel{position:fixed;z-index:1000;right:12px;top:84px;bottom:28px;width:360px;background:var(--paper);border:2px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);display:flex;flex-direction:column;overflow:hidden}
-.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 12px 8px}
-.sizes button{flex-direction:column;justify-content:center;gap:2px;border-radius:14px;min-height:78px;padding:6px 2px;font-size:12px;line-height:1.1;border-width:2px}
-.sizes button svg{width:34px;height:34px}
-.sizes button[aria-pressed=true]{background:var(--sun);color:#10222a}
-.scrollp{overflow:auto;padding:4px 14px 16px}
-#lead{font:800 21px/1.15 "Baloo 2",Nunito,sans-serif;margin:6px 0 2px}
-#where{color:var(--mute);font-size:14px;margin:0 0 10px}
-.card{display:block;width:100%;text-align:left;border-radius:16px;padding:10px 12px 10px 16px;margin-bottom:10px;border:2px solid var(--ink);background:var(--paper);position:relative;min-height:0;font-weight:500}
-.card::before{content:"";position:absolute;left:-2px;top:-2px;bottom:-2px;width:10px;border-radius:16px 0 0 16px;background:var(--c)}
-.card b{display:block;font:800 26px/1.05 "Baloo 2",Nunito,sans-serif;color:var(--ink)}
-.card .t{font-weight:800;font-size:13px;color:var(--mute)}
-.card .f{display:block;font-size:14px;margin-top:3px}
-.card[aria-pressed=true]{background:color-mix(in srgb,var(--c) 18%,var(--paper))}
-.note{font-size:12px;color:var(--mute);margin:6px 0 0}
-.pin{position:relative;width:0;height:0}
-.pin .glow{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,61,.9),rgba(255,90,60,.35) 55%,rgba(255,90,60,0) 70%);animation:pulse 1.8s ease-in-out infinite}
-.pin .core{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c8,var(--sun) 40%,var(--acc));border:2px solid #10222a}
-.pin .tag{position:absolute;left:-30px;top:16px;width:60px;text-align:center;font:800 13px "Baloo 2",sans-serif;color:#10222a;background:#fff;border:2px solid #10222a;border-radius:999px}
-@keyframes pulse{50%{transform:scale(1.25);opacity:.7}}
-@media(prefers-reduced-motion:reduce){.pin .glow{animation:none}}
-.lm{width:30px;height:30px;border-radius:50%;border:2px solid #10222a;display:grid;place-items:center;box-shadow:2px 2px 0 #10222a}
-.lm svg{width:18px;height:18px}
-.lm.hot{transform:scale(1.25)}
-.rl{background:#fff;border:2px solid #10222a;border-radius:999px;padding:1px 9px;font:800 13px "Baloo 2",sans-serif;color:#10222a;white-space:nowrap;box-shadow:2px 2px 0 #10222a}
-.leaflet-tooltip.rl::before{display:none}
-.leaflet-popup-content{font:15px/1.35 Nunito,sans-serif}
-.toast{position:fixed;z-index:1001;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:24px;background:var(--ink);color:var(--paper);border-radius:999px;padding:10px 18px;font-weight:700;max-width:min(92vw,560px);text-align:center}
-.toast:empty{display:none}
-@media(max-width:760px){
- body{overflow:auto}
- #map{position:relative;inset:auto;height:62vh}
- .top{position:absolute}
- .title{display:none}
- .panel{position:relative;inset:auto;width:auto;margin:-18px 0 0;border-radius:22px 22px 0 0;border-width:2px 0 0;box-shadow:none}
- .tools{order:3}
-}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
-<div id="map" role="application" aria-label="Mapa de ruas com o seu pin e as camadas de elétrons em escala"></div>
-<div class="top">
-<div class="title"><h1>Se você fosse um elétron…</h1></div>
-<div class="srch"><input id="q" type="search" placeholder="Seu endereço, cidade ou marco" autocomplete="off" aria-label="Buscar endereço, cidade ou marco"><div id="res"></div></div>
-<div class="tools"><button id="me">Minha localização</button><button id="sat">Satélite</button></div>
-</div>
-<section class="panel" aria-label="Camadas de elétrons">
-<div class="sizes" id="sizes" aria-label="Seu tamanho"></div>
-<div class="scrollp">
-<p id="lead"></p>
-<p id="where"></p>
-<div id="cards"></div>
-<p class="note" id="note"></p>
-<p class="note">Arraste o pin ou toque no mapa. Os anéis mostram onde a nuvem de elétrons é mais densa; elétrons não andam em órbitas. Valores aproximados.</p>
-</div>
-</section>
-<div class="toast" id="toast" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>
-{
-const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const RE=6371,HALF=20015,CIRC=40075;
-// Atoms: shells with most probable radius (Å)
-const O=[['1s','Camada 1s','#ff5a3c',.0691],['2p','Camada 2p','#14b8a6',.4755],['2s','Camada 2s','#6c8cff',.617],['borda','Borda do átomo','#ffc83d',1.52]];
-const U=[['K','Camada K (1s)','#ff5a3c',.005],['L','Camada L','#14b8a6',.024],['M','Camada M','#6c8cff',.067],['borda','Borda do átomo','#ffc83d',1.86]];
-const ico={
- e:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#ffc83d" opacity=".35"/><circle cx="20" cy="20" r="5" fill="#ff5a3c" stroke="#10222a" stroke-width="2"/></svg>',
- p:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="#ff5a3c" stroke="#10222a" stroke-width="2"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">+</text></svg>',
- o:'<svg viewBox="0 0 40 40">'+[[14,14],[24,13],[19,20],[12,24],[26,23],[19,28],[20,9],[29,18]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="6" fill="${i%2?'#14b8a6':'#ff5a3c'}" stroke="#10222a" stroke-width="1.5"/>`).join('')+'</svg>',
- u:'<svg viewBox="0 0 40 40">'+Array.from({length:19},(_,i)=>{const a=i*2.4,r=i?Math.sqrt(i)*3.6:0;return `<circle cx="${20+r*Math.cos(a)}" cy="${20+r*Math.sin(a)}" r="4.2" fill="${i%2?'#14b8a6':'#ff5a3c'}" stroke="#10222a" stroke-width="1.2"/>`}).join('')+'</svg>'};
-const SIZES=[
- {k:'u',n:'Núcleo de urânio',s:1.5e-14,A:U,who:'um núcleo de urânio',fact:'O urânio tem 92 elétrons. Os mais internos ficam tão perto do núcleo que se movem a mais da metade da velocidade da luz.'},
- {k:'o',n:'Núcleo de oxigênio',s:5.4e-15,A:O,who:'um núcleo de oxigênio',fact:'Cada respiração leva cerca de 10²² átomos de oxigênio para dentro dos seus pulmões.'},
- {k:'p',n:'Próton',s:1.68e-15,A:O,who:'um próton',fact:'Um próton é cerca de 1.836 vezes mais pesado que um elétron.'},
- {k:'e',n:'Elétron',s:2e-18,A:O,who:'um elétron',fact:'Ninguém mediu o tamanho do elétron: 2 × 10⁻¹⁸ m é só o limite máximo. Ele pode ser ainda menor!'}];
-const KIND={a:['arquitetura','#ffc83d','<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" fill="none" stroke="#10222a" stroke-width="2.2" stroke-linejoin="round"/>'],h:['história','#ff9e7a','<path d="M4 20h16M5 9h14M6 9v11M10 9v11M14 9v11M18 9v11M3 9l9-5 9 5" fill="none" stroke="#10222a" stroke-width="2"/>'],s:['ciência','#9fd0ff','<ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="#10222a" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" fill="none" stroke="#10222a" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" fill="none" stroke="#10222a" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="#10222a"/>'],n:['natureza','#9be3a0','<path d="M2 20l7-12 4 6 3-4 6 10z" fill="none" stroke="#10222a" stroke-width="2" stroke-linejoin="round"/>']};
-const SKY=[['da Estação Espacial','até a Estação Espacial',408],['dos satélites GPS','até os satélites GPS',20200],['dos satélites geoestacionários','até os satélites geoestacionários',35786],['da Lua','até a Lua',384400]];
-const DIRS=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'];
-let st={lat:-23.5614,lon:-46.6559,size:0,place:''},focus=null,LM=[],CT=[];
-try{Object.assign(st,JSON.parse(localStorage.getItem('eletron-ruas')||'{}'))}catch(e){}
-const nf=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
-const dist=km=>km<1?nf(km*1000)+' m':nf(km,km<10?1:0)+' km';
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const toast=(t,ms=4200)=>{$('toast').textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').textContent='',ms)};
-function rings(){const z=SIZES[st.size];return z.A.map(([id,n,c,a])=>({id,n,c,a,km:a*1e-13*1.7/z.s}))}
-function geo(la,lo){const r=Math.PI/180,p1=st.lat*r,p2=la*r,dl=(lo-st.lon)*r;const h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;const b=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r;return[2*RE*Math.asin(Math.min(1,Math.sqrt(h))),DIRS[Math.round(((b+360)%360)/45)%8]]}
-function circle(km,n=180){const r=Math.PI/180,p1=st.lat*r,l1=st.lon*r,d=km/RE,out=[];let prev=null;
- for(let i=0;i<=n;i++){const t=i/n*2*Math.PI,p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(t));let l2=(l1+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2)))/r;
-  if(prev!==null){while(l2-prev>180)l2-=360;while(l2-prev<-180)l2+=360}prev=l2;out.push([p2/r,l2])}return out}
-function near(km){const tol=Math.max(km*.15,.04),o=[];for(const l of LM){const[d,dir]=geo(l[1],l[2]);if(d>.03&&Math.abs(d-km)<=tol)o.push({l,dir,df:Math.abs(d-km)})}o.sort((a,b)=>a.df-b.df);
- if(o.length)return o.slice(0,2).map(x=>`<b style="display:inline;font:inherit;font-weight:800">${esc(x.l[0])}</b> (${x.dir})`).join(' e ');
- if(km>30){let best=null;for(const c of CT){if(Math.abs(c[1]-st.lat)*111>km*1.1)continue;const[d,dir]=geo(c[1],c[2]);if(Math.abs(d-km)<=Math.max(km*.05,2)&&(!best||c[3]>best.c[3]))best={c,dir}}if(best)return `a cidade de <b style="display:inline;font:inherit;font-weight:800">${esc(best.c[0])}</b> (${best.dir})`}
- return ''}
-function fun(r){const km=r.km;
- if(km>HALF){let b=SKY[0];for(const s of SKY)if(Math.abs(Math.log(km/s[2]))<Math.abs(Math.log(km/b[2])))b=s;const x=km/b[2];return `Não cabe na Terra! Para cima, ficaria ${x>.9&&x<1.15?'na altura '+b[0]:'a ≈ '+nf(x,x<10?1:0)+'× a distância '+b[1]}.`}
- const q=Math.PI*km*km*100,nb=near(km);
- let s=km<.1?'Dentro da sua quadra!':km<.15?'Na quadra ao lado.':km<3?`Dentro deste anel cabem ≈ ${nf(q)} quadras de 100 m × 100 m.`:km<60?`De carro, ≈ ${nf(km/40*60)} min até a linha.`:`≈ ${nf(km/CIRC*100,km<4000?1:0)}% de uma volta na Terra.`;
- if(km>=.1&&km<3)s+=` A pé, ≈ ${nf(km/5*60)} min até a linha.`;
- return s+(nb?` Passa perto de ${nb}.`:'')}
+<main>
+  <div id="mapa" role="application" aria-label="Mapa de ruas com o seu pin e as camadas de elétrons em escala"></div>
 
-// map
-const map=L.map('map',{zoomControl:false,worldCopyJump:true}).setView([st.lat,st.lon],15);
-L.control.zoom({position:'bottomleft'}).addTo(map);
-const dark=matchMedia('(prefers-color-scheme: dark)').matches;
-const street=L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark?'dark_all':'voyager'}/{z}/{x}/{y}{r}.png`,{subdomains:'abcd',maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagens &copy; Esri, Maxar, Earthstar Geographics'});
-let satOn=false;$('sat').onclick=()=>{satOn=!satOn;if(satOn){map.removeLayer(street);sat.addTo(map)}else{map.removeLayer(sat);street.addTo(map)}$('sat').textContent=satOn?'Mapa':'Satélite';$('sat').setAttribute('aria-pressed',satOn)};
-const pin=L.marker([st.lat,st.lon],{draggable:true,zIndexOffset:1000,icon:L.divIcon({className:'',html:'<div class="pin"><div class="glow"></div><div class="core"></div><div class="tag">você</div></div>',iconSize:[0,0]})}).addTo(map);
-const ringLayer=L.layerGroup().addTo(map),lmLayer=L.layerGroup().addTo(map);
-function drawRings(fit){ringLayer.clearLayers();const R=rings();let fitR=null;
- [...R].reverse().forEach((r,j)=>{const i=R.length-1-j;if(r.km>HALF*.98)return;const pts=circle(r.km);
-  L.polygon(pts,{color:'#10222a',weight:focus===i?7:5,opacity:.9,fill:false,interactive:false}).addTo(ringLayer);
-  L.polygon(pts,{color:r.c,weight:focus===i?4.5:3,dashArray:r.id==='borda'?'10 8':null,fillColor:r.c,fillOpacity:.07,interactive:false}).addTo(ringLayer);
-  const top=pts[Math.round(pts.length*(.04+i*.07))];L.marker(top,{interactive:false,icon:L.divIcon({className:'',html:`<span class="rl" style="background:${r.c}">${r.id} · ${dist(r.km)}</span>`,iconSize:[0,0],iconAnchor:[-6,12]})}).addTo(ringLayer);
-  });
- const ok=R.filter(r=>r.km<HALF*.98),street=ok.filter(r=>r.km<=2.5);fitR=street.length?street[street.length-1]:ok[ok.length-1];
- if(fit){const r=focus!=null?R[focus]:fitR;if(r&&r.km<HALF*.98){const b=L.latLngBounds(circle(r.km,36));map.fitBounds(b,innerWidth>760?{paddingTopLeft:[40,90],paddingBottomRight:[400,40],maxZoom:18}:{padding:[30,30],maxZoom:18})}else map.setView([st.lat,st.lon],3)}}
-function drawLM(){lmLayer.clearLayers();const R=rings();
- for(const l of LM){const[d]=geo(l[1],l[2]);const hot=d>.03&&R.some(r=>Math.abs(d-r.km)<=Math.max(r.km*.15,.04));const k=KIND[l[3]]||KIND.h;
-  L.marker([l[1],l[2]],{icon:L.divIcon({className:'',html:`<div class="lm${hot?' hot':''}" style="background:${k[1]}"><svg viewBox="0 0 24 24">${k[2]}</svg></div>`,iconSize:[30,30],iconAnchor:[15,15]}),title:l[0]})
-   .bindPopup(`<b>${esc(l[0])}</b><br>${esc(l[4])}<br><small>${k[0]} · ${dist(d)} do seu pin</small>`).addTo(lmLayer)}}
-function ui(fit){
- const z=SIZES[st.size],R=rings();
- $('sizes').innerHTML=SIZES.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===st.size}">${ico[s.k]}${s.n}</button>`).join('');
- $('lead').textContent=`Você virou ${z.who}!`;
- $('where').textContent=st.place?`Pin em: ${st.place}`:'Arraste o pin até a sua casa.';
- $('cards').innerHTML=R.map((r,i)=>`<button class="card" data-r="${i}" style="--c:${r.c}" aria-pressed="${focus===i}"><span class="t">${r.n}</span><b>${dist(r.km)}</b><span class="f">${fun(r)}</span></button>`).join('');
- $('note').textContent=z.k==='u'?'No urânio, as camadas K, L e M estão bem perto do núcleo; os elétrons de fora definem a borda do átomo.':z.k==='e'?'O tamanho do elétron é só um limite máximo; se for menor, os anéis ficam ainda mais longe.':'';
- drawRings(fit);drawLM();
- try{localStorage.setItem('eletron-ruas',JSON.stringify(st))}catch(e){}}
-let rgT=null;
-function reverse(){clearTimeout(rgT);rgT=setTimeout(()=>fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=pt-BR&lat=${st.lat}&lon=${st.lon}`).then(r=>r.json()).then(j=>{const a=j.address||{};st.place=[a.road||a.pedestrian||a.square,a.house_number,a.suburb||a.neighbourhood||a.city_district,a.city||a.town||a.village].filter(Boolean).slice(0,3).join(', ')||j.display_name||'';$('where').textContent=st.place?`Pin em: ${st.place}`:'';try{localStorage.setItem('eletron-ruas',JSON.stringify(st))}catch(e){}}).catch(()=>{}),900)}
-function move(la,lo,place,fit=true){st.lat=la;st.lon=((lo+540)%360)-180;st.place=place||'';pin.setLatLng([la,lo]);ui(fit);if(!place)reverse()}
-pin.on('dragend',()=>{const p=pin.getLatLng();move(p.lat,p.lng,'',false)});
-map.on('click',e=>move(e.latlng.lat,e.latlng.lng,'',false));
-$('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.size=+b.dataset.i;focus=null;ui(true);toast(SIZES[st.size].fact)});
-$('cards').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.r;focus=focus===i?null:i;ui(true)});
-$('me').onclick=()=>{if(!navigator.geolocation){toast('Este navegador não informa a localização.');return}toast('Procurando você…');
- navigator.geolocation.getCurrentPosition(p=>{move(p.coords.latitude,p.coords.longitude,'');toast(`Achei você! Precisão de ≈ ${dist(p.coords.accuracy/1000)}.`)},()=>toast('Não foi possível obter a localização. Busque o endereço ou arraste o pin.'),{enableHighAccuracy:true,timeout:10000})};
-// search: local landmarks as you type, addresses with Nominatim on Enter
-let hits=[],sT=null;
-function showHits(){$('res').innerHTML=hits.map((h,i)=>`<button data-h="${i}">${esc(h.n)}<small>${esc(h.d)}</small></button>`).join('')}
-function local(q){hits=LM.filter(l=>norm(l[0]).includes(q)).slice(0,4).map(l=>({n:l[0],d:(KIND[l[3]]||KIND.h)[0],la:l[1],lo:l[2]}));showHits()}
-function remote(q){fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=pt-BR&q=${encodeURIComponent(q)}`).then(r=>r.json()).then(j=>{const extra=j.map(x=>({n:x.display_name.split(',').slice(0,2).join(','),d:x.display_name.split(',').slice(2,5).join(',').trim(),la:+x.lat,lo:+x.lon}));hits=[...hits.filter(h=>!h.addr).slice(0,3),...extra.map(e=>({...e,addr:1}))];showHits();if(!hits.length)$('res').innerHTML='<button disabled>Nada encontrado</button>'}).catch(()=>toast('A busca de endereços não respondeu. Tente de novo.'))}
-$('q').addEventListener('input',()=>{const q=norm($('q').value.trim());clearTimeout(sT);if(q.length<2){hits=[];showHits();return}local(q);sT=setTimeout(()=>remote($('q').value.trim()),1100)});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(sT);const v=$('q').value.trim();if(v.length>2)remote(v)}if(e.key==='Escape'){hits=[];showHits()}});
-$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;const h=hits[+b.dataset.h];hits=[];showHits();$('q').value='';focus=null;move(h.la,h.lo,h.n)});
-const J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.allSettled([J('marcos.json'),J('cidades.json')]).then(([a,b])=>{if(a.value)LM=a.value;if(b.value)CT=b.value;ui(true);if(!st.place)reverse()});
-ui(true);
-}
-</script>
+  <header class="barra">
+    <h1 class="marca">Se você fosse um elétron…</h1>
+    <form id="form-busca" class="busca" role="search">
+      <label for="busca" class="oculto">Buscar endereço, cidade ou marco</label>
+      <input id="busca" type="search" placeholder="Seu endereço, cidade ou marco" autocomplete="off" enterkeyhint="search">
+      <div id="resultados" class="resultados" aria-live="polite"></div>
+    </form>
+    <div class="acoes">
+      <button type="button" id="minha-localizacao">Minha localização</button>
+      <button type="button" id="satelite">Satélite</button>
+    </div>
+  </header>
+
+  <section class="painel" aria-labelledby="titulo-painel">
+    <div id="tamanhos" class="tamanhos" role="group" aria-label="Seu tamanho"></div>
+    <div class="rolagem">
+      <h2 id="titulo-painel"></h2>
+      <p id="onde" class="onde"></p>
+      <div id="cartoes"></div>
+      <p id="nota" class="nota"></p>
+      <p class="nota">Arraste o pin ou toque no mapa. Os anéis mostram onde a nuvem de elétrons é mais densa; elétrons não andam em órbitas. Valores aproximados.</p>
+    </div>
+  </section>
+
+  <p id="aviso" class="aviso" role="status"></p>
+</main>
+
+<noscript><p class="semjs">Esta página precisa de JavaScript para mostrar o mapa.</p></noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

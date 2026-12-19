@@ -1,0 +1,11 @@
+{
+  "name": "se-voce-fosse-um-eletron",
+  "private": true,
+  "type": "module",
+  "description": "Mapa de ruas com as camadas de elétrons de um átomo em escala.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": { "node": ">=20" }
+}
