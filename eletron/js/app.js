@@ -1,5 +1,7 @@
 // Liga o mapa (MapLibre GL, carregado antes como global `maplibregl`) à interface.
 // Afastado, o mapa é um globo; ao aproximar, vira mapa de ruas.
+import { camadasRotulos, coresRotulos } from './rotulos.js';
+import { URL_ESTILO_BASE, montarEstilo, estiloReserva, camadasBase } from './estilo.js';
 import { TAMANHOS, ATOMOS, CATEGORIAS, MAPAS, INICIO, MEIA_VOLTA_KM } from './config.js';
 import { distanciaKm, circuloGeodesico, normalizaLon, raioAnelKm } from './geo.js';
 import { distancia, fraseAnel, escapa } from './textos.js';
@@ -37,24 +39,29 @@ function avisar(texto, ms = 4500) {
 }
 
 // ---------- mapa ----------
-const escuro = matchMedia('(prefers-color-scheme: dark)').matches;
+/** Busca o estilo-base (ruas, quadras, prédios); se falhar, o mapa abre só com satélite. */
+async function carregarEstilo() {
+  try {
+    const r = await fetch(URL_ESTILO_BASE, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`estilo: ${r.status}`);
+    return montarEstilo(await r.json(), MAPAS.satelite());
+  } catch (erro) {
+    console.warn('Mapa-base indisponível, usando satélite:', erro.message);
+    return estiloReserva(MAPAS.satelite());
+  }
+}
+const estilo = await carregarEstilo();
+const idsBase = camadasBase(estilo);
+const temBase = idsBase.length > 0;
 const mapa = new maplibregl.Map({
   container: 'mapa',
   center: [estado.lon, estado.lat],
   zoom: 14,
   maxZoom: 19.5,
   attributionControl: { compact: true },
-  style: {
-    version: 8,
-    projection: { type: 'globe' },
-    sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
-    sources: { ruas: MAPAS.ruas(escuro), satelite: MAPAS.satelite() },
-    layers: [
-      { id: 'ruas', type: 'raster', source: 'ruas' },
-      { id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: 'none' } },
-    ],
-  },
+  style: estilo,
 });
+if (location.hostname === 'localhost') window.mapaEletron = mapa; // para testes locais
 mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
 
 const elementoPin = document.createElement('div');
@@ -95,7 +102,7 @@ async function prepararCamadas() {
     paint: { 'line-color': ['get', 'cor'], 'line-width': ['case', ['get', 'foco'], 5, 3.5], 'line-dasharray': [2, 1.5] } });
   mapa.addSource('marcos', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   mapa.addLayer({ id: 'marcos', type: 'symbol', source: 'marcos',
-    layout: { 'icon-image': ['get', 'icone'], 'icon-allow-overlap': true, 'symbol-sort-key': ['case', ['get', 'perto'], 1, 0] } });
+    layout: { 'icon-image': ['get', 'icone'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['case', ['get', 'perto'], 1, 0] } });
   mapa.on('click', 'marcos', (e) => {
     const p = e.features[0].properties;
     popup.setLngLat(e.features[0].geometry.coordinates)
@@ -192,6 +199,7 @@ function desenharPainel() {
       <span class="frase">${escapa(fraseAnel(a.km))}${textoLugares(a)}</span></button>`).join('');
   $('nota').textContent = t.nota;
   $('satelite').textContent = estado.satelite ? 'Mapa' : 'Satélite';
+  $('satelite').hidden = !temBase;
 }
 
 function atualizar({ camera = false } = {}) {
@@ -255,8 +263,16 @@ $('cartoes').addEventListener('click', (e) => {
 });
 
 function aplicarSatelite() {
+  if (!temBase) return; // sem mapa-base, o satélite fica sempre ligado
   mapa.setLayoutProperty('satelite', 'visibility', estado.satelite ? 'visible' : 'none');
-  mapa.setLayoutProperty('ruas', 'visibility', estado.satelite ? 'none' : 'visible');
+  for (const id of idsBase) mapa.setLayoutProperty(id, 'visibility', estado.satelite ? 'none' : 'visible');
+  // Nomes continuam por cima do satélite, em branco com contorno escuro.
+  const cores = coresRotulos(estado.satelite ? 'escuro' : 'claro');
+  for (const camada of camadasRotulos()) {
+    if (!mapa.getLayer(camada.id)) continue;
+    mapa.setPaintProperty(camada.id, 'text-color', cores[camada.metadata.tipo]);
+    mapa.setPaintProperty(camada.id, 'text-halo-color', cores.halo);
+  }
 }
 $('satelite').addEventListener('click', () => {
   estado.satelite = !estado.satelite;
