@@ -26,7 +26,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ceu); outli
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* mapa */
-#mapa { position: fixed; inset: 0; background: #cfe3e8; }
+#mapa { position: fixed; inset: 0; background: radial-gradient(circle at 50% 45%, #1d3b5c, #060b18 70%); }
 
 /* barra do topo */
 .barra {
@@ -105,17 +105,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ceu); outli
 }
 @keyframes pulsar { 50% { transform: scale(1.25); opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .pin .brilho { animation: none; } }
-.marco {
-  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-  border: 2px solid #10222a; box-shadow: 2px 2px 0 #10222a;
-}
-.marco svg { width: 18px; height: 18px; }
-.marco.perto { transform: scale(1.25); }
 .rotulo {
   padding: 1px 9px; white-space: nowrap; color: #10222a; font: 800 13px "Baloo 2", sans-serif;
   border: 2px solid #10222a; border-radius: 999px; box-shadow: 2px 2px 0 #10222a;
 }
-.leaflet-popup-content { font: 15px/1.35 Nunito, sans-serif; }
+.maplibregl-popup-content { font: 15px/1.35 Nunito, sans-serif; color: #10222a; border-radius: 14px; }
+.pin { cursor: grab; }
+.pin:active { cursor: grabbing; }
 
 /* aviso flutuante */
 .aviso {

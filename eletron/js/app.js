@@ -1,24 +1,23 @@
-// Liga o mapa (Leaflet, carregado antes como global `L`) à interface.
+// Liga o mapa (MapLibre GL, carregado antes como global `maplibregl`) à interface.
+// Afastado, o mapa é um globo; ao aproximar, vira mapa de ruas.
 import { TAMANHOS, ATOMOS, CATEGORIAS, MAPAS, INICIO, MEIA_VOLTA_KM } from './config.js';
 import { distanciaKm, circuloGeodesico, normalizaLon, raioAnelKm } from './geo.js';
 import { distancia, fraseAnel, escapa } from './textos.js';
 import { lerMarcos, lerCidades, marcosNoAnel, cidadeNoAnel, buscarMarcos, tolerancia } from './lugares.js';
 import { buscarEndereco, nomeDoLugar } from './busca.js';
+import { carregar, salvar } from './memoria.js';
 
 const $ = (id) => document.getElementById(id);
-const CHAVE = 'eletron-ruas-v2';
 const ZOOM_RUA_KM = 2.5; // anéis até este raio são enquadrados primeiro
+const largo = () => innerWidth > 760;
 
 // ---------- estado ----------
-const estado = { lat: INICIO.lat, lon: INICIO.lon, tamanho: 0, lugar: '', foco: null };
-try {
-  const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-  if (salvo && Number.isFinite(salvo.lat) && Number.isFinite(salvo.lon)) Object.assign(estado, salvo, { foco: null });
-  if (!TAMANHOS[estado.tamanho]) estado.tamanho = 0;
-} catch { /* sem armazenamento: segue com o padrão */ }
-const salvar = () => {
-  try { localStorage.setItem(CHAVE, JSON.stringify({ lat: estado.lat, lon: estado.lon, tamanho: estado.tamanho, lugar: estado.lugar })); } catch { /* ignora */ }
-};
+// A localização vem da memória e só muda por ação manual (arrastar, buscar, "Minha localização").
+const estado = { lat: INICIO.lat, lon: INICIO.lon, fonte: 'inicial', lugar: '', quando: 0, tamanho: 0, satelite: false, foco: null };
+Object.assign(estado, carregar(localStorage) || {});
+if (!TAMANHOS[estado.tamanho]) estado.tamanho = 0;
+const guardar = () => salvar(localStorage, estado);
+const centro = () => ({ lat: estado.lat, lon: estado.lon });
 
 let marcos = [], cidades = [];
 
@@ -39,60 +38,123 @@ function avisar(texto, ms = 4500) {
 
 // ---------- mapa ----------
 const escuro = matchMedia('(prefers-color-scheme: dark)').matches;
-const mapa = L.map('mapa', { zoomControl: false, worldCopyJump: true }).setView([estado.lat, estado.lon], 15);
-L.control.zoom({ position: 'bottomleft' }).addTo(mapa);
-const camadaRuas = (({ url, opcoes }) => L.tileLayer(url, opcoes))(MAPAS.ruas(escuro)).addTo(mapa);
-const camadaSatelite = (({ url, opcoes }) => L.tileLayer(url, opcoes))(MAPAS.satelite());
-let satelite = false;
+const mapa = new maplibregl.Map({
+  container: 'mapa',
+  center: [estado.lon, estado.lat],
+  zoom: 14,
+  maxZoom: 19.5,
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    projection: { type: 'globe' },
+    sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
+    sources: { ruas: MAPAS.ruas(escuro), satelite: MAPAS.satelite() },
+    layers: [
+      { id: 'ruas', type: 'raster', source: 'ruas' },
+      { id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: 'none' } },
+    ],
+  },
+});
+mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
 
-const pin = L.marker([estado.lat, estado.lon], {
-  draggable: true, zIndexOffset: 1000, keyboard: true, title: 'Seu pin: arraste até a sua casa',
-  icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="pin"><div class="brilho"></div><div class="nucleo"></div><div class="etiqueta">você</div></div>' }),
-}).addTo(mapa);
-const grupoAneis = L.layerGroup().addTo(mapa);
-const grupoMarcos = L.layerGroup().addTo(mapa);
+const elementoPin = document.createElement('div');
+elementoPin.className = 'pin';
+elementoPin.innerHTML = '<div class="brilho"></div><div class="nucleo"></div><div class="etiqueta">você</div>';
+elementoPin.title = 'Seu pin: arraste para mudar a sua localização';
+const pin = new maplibregl.Marker({ element: elementoPin, draggable: true, opacityWhenCovered: 0 })
+  .setLngLat([estado.lon, estado.lat]).addTo(mapa);
 
-function desenharAneis(enquadrar) {
-  grupoAneis.clearLayers();
-  const lista = aneis();
-  const centro = { lat: estado.lat, lon: estado.lon };
-  lista.forEach((a, i) => {
-    if (!cabeNaTerra(a)) return;
-    const pontos = circuloGeodesico(centro, a.km);
-    const destaque = estado.foco === i;
-    L.polygon(pontos, { color: '#10222a', weight: destaque ? 7 : 5, opacity: 0.9, fill: false, interactive: false }).addTo(grupoAneis);
-    L.polygon(pontos, { color: a.cor, weight: destaque ? 4.5 : 3, dashArray: a.id === 'borda' ? '10 8' : null,
-      fillColor: a.cor, fillOpacity: 0.07, interactive: false }).addTo(grupoAneis);
-    const rotulo = pontos[Math.round(pontos.length * (0.04 + i * 0.07))];
-    L.marker(rotulo, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], iconAnchor: [-6, 12],
-      html: `<span class="rotulo" style="background:${a.cor}">${escapa(a.id)} · ${distancia(a.km)}</span>` }) }).addTo(grupoAneis);
+let rotulos = [];
+const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px' });
+
+/** Desenho SVG de cada categoria de marco, usado como ícone no mapa. */
+function iconeMarco(cat, grande) {
+  const tam = grande ? 44 : 34;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tam * 2}" height="${tam * 2}" viewBox="-2 -2 28 28">
+    <circle cx="12" cy="13" r="12" fill="#10222a"/><circle cx="11" cy="12" r="11" fill="${cat.cor}" stroke="#10222a" stroke-width="1.5"/>
+    <g transform="translate(4.5 5.5) scale(.55)">${cat.svg}</g></svg>`;
+  return new Promise((ok, erro) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = erro;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   });
-  if (enquadrar) enquadrarMapa(lista, centro);
 }
 
-function enquadrarMapa(lista, centro) {
-  const visiveis = lista.filter(cabeNaTerra);
-  const naRua = visiveis.filter((a) => a.km <= ZOOM_RUA_KM);
-  const alvo = estado.foco != null ? lista[estado.foco] : (naRua.at(-1) || visiveis.at(-1));
-  if (!alvo || !cabeNaTerra(alvo)) { mapa.setView([centro.lat, centro.lon], 3); return; }
-  const limites = L.latLngBounds(circuloGeodesico(centro, alvo.km, 36));
-  const largo = innerWidth > 760;
-  mapa.fitBounds(limites, largo ? { paddingTopLeft: [40, 90], paddingBottomRight: [400, 40], maxZoom: 18 } : { padding: [30, 30], maxZoom: 18 });
+async function prepararCamadas() {
+  for (const [id, cat] of Object.entries(CATEGORIAS)) {
+    mapa.addImage(`m-${id}`, await iconeMarco(cat, false), { pixelRatio: 2 });
+    mapa.addImage(`m-${id}-perto`, await iconeMarco(cat, true), { pixelRatio: 2 });
+  }
+  mapa.addSource('aneis', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  mapa.addLayer({ id: 'aneis-fundo', type: 'fill', source: 'aneis', paint: { 'fill-color': ['get', 'cor'], 'fill-opacity': 0.08 } });
+  mapa.addLayer({ id: 'aneis-contorno', type: 'line', source: 'aneis', paint: { 'line-color': '#10222a', 'line-width': ['case', ['get', 'foco'], 8, 6] } });
+  mapa.addLayer({ id: 'aneis-linha', type: 'line', source: 'aneis', filter: ['!=', ['get', 'id'], 'borda'],
+    paint: { 'line-color': ['get', 'cor'], 'line-width': ['case', ['get', 'foco'], 5, 3.5] } });
+  mapa.addLayer({ id: 'aneis-borda', type: 'line', source: 'aneis', filter: ['==', ['get', 'id'], 'borda'],
+    paint: { 'line-color': ['get', 'cor'], 'line-width': ['case', ['get', 'foco'], 5, 3.5], 'line-dasharray': [2, 1.5] } });
+  mapa.addSource('marcos', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  mapa.addLayer({ id: 'marcos', type: 'symbol', source: 'marcos',
+    layout: { 'icon-image': ['get', 'icone'], 'icon-allow-overlap': true, 'symbol-sort-key': ['case', ['get', 'perto'], 1, 0] } });
+  mapa.on('click', 'marcos', (e) => {
+    const p = e.features[0].properties;
+    popup.setLngLat(e.features[0].geometry.coordinates)
+      .setHTML(`<b>${escapa(p.nome)}</b><br>${escapa(p.nota)}<br><small>${escapa(p.cat)} · ${distancia(p.d)} do seu pin</small>`)
+      .addTo(mapa);
+  });
+  mapa.on('mouseenter', 'marcos', () => { mapa.getCanvas().style.cursor = 'pointer'; });
+  mapa.on('mouseleave', 'marcos', () => { mapa.getCanvas().style.cursor = ''; });
+  if (estado.satelite) aplicarSatelite();
+}
+
+function desenharAneis() {
+  const lista = aneis();
+  const features = [];
+  rotulos.forEach((r) => r.remove());
+  rotulos = [];
+  lista.forEach((a, i) => {
+    if (!cabeNaTerra(a)) return;
+    const anel = circuloGeodesico(centro(), a.km).map(([lat, lon]) => [lon, lat]);
+    features.push({ type: 'Feature', properties: { id: a.id, cor: a.cor, foco: estado.foco === i }, geometry: { type: 'Polygon', coordinates: [anel] } });
+    const [lon, lat] = anel[Math.round(anel.length * (0.04 + i * 0.07))];
+    const el = document.createElement('span');
+    el.className = 'rotulo';
+    el.style.background = a.cor;
+    el.textContent = `${a.id} · ${distancia(a.km)}`;
+    rotulos.push(new maplibregl.Marker({ element: el, anchor: 'left', offset: [6, 0], opacityWhenCovered: 0 }).setLngLat([lon, lat]).addTo(mapa));
+  });
+  mapa.getSource('aneis')?.setData({ type: 'FeatureCollection', features });
 }
 
 function desenharMarcos() {
-  grupoMarcos.clearLayers();
   const lista = aneis();
-  const centro = { lat: estado.lat, lon: estado.lon };
-  for (const m of marcos) {
-    const d = distanciaKm(centro, m);
+  const features = marcos.map((m) => {
+    const d = distanciaKm(centro(), m);
     const perto = d > 0.03 && lista.some((a) => Math.abs(d - a.km) <= tolerancia(a.km));
-    const cat = CATEGORIAS[m.cat] || CATEGORIAS.h;
-    L.marker([m.lat, m.lon], { title: m.nome, icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
-      html: `<div class="marco${perto ? ' perto' : ''}" style="background:${cat.cor}"><svg viewBox="0 0 24 24" aria-hidden="true">${cat.svg}</svg></div>` }) })
-      .bindPopup(`<b>${escapa(m.nome)}</b><br>${escapa(m.nota)}<br><small>${cat.nome} · ${distancia(d)} do seu pin</small>`)
-      .addTo(grupoMarcos);
+    const cat = CATEGORIAS[m.cat] ? m.cat : 'h';
+    return { type: 'Feature', geometry: { type: 'Point', coordinates: [m.lon, m.lat] },
+      properties: { nome: m.nome, nota: m.nota, cat: CATEGORIAS[cat].nome, d, perto, icone: `m-${cat}${perto ? '-perto' : ''}` } };
+  });
+  mapa.getSource('marcos')?.setData({ type: 'FeatureCollection', features });
+}
+
+/** Move a câmera para mostrar o anel em foco (ou o maior anel na escala da rua). Não mexe no pin. */
+function enquadrar() {
+  const lista = aneis();
+  const visiveis = lista.filter(cabeNaTerra);
+  const naRua = visiveis.filter((a) => a.km <= ZOOM_RUA_KM);
+  const alvo = estado.foco != null ? lista[estado.foco] : (naRua.at(-1) || visiveis.at(-1));
+  const padding = largo() ? { top: 90, left: 40, right: 400, bottom: 40 } : { top: 80, left: 24, right: 24, bottom: 24 };
+  if (!alvo || !cabeNaTerra(alvo) || alvo.km > 2500) {
+    // Anéis enormes: mostra o globo inteiro girado para a pessoa.
+    const zoom = !alvo || !cabeNaTerra(alvo) ? 0.9 : Math.max(0.9, Math.min(3, Math.log2(16000 / alvo.km) + 0.6));
+    mapa.easeTo({ center: [estado.lon, estado.lat], zoom, pitch: 0, bearing: 0, padding, duration: 1600 });
+    return;
   }
+  const pts = circuloGeodesico(centro(), alvo.km, 36);
+  const b = new maplibregl.LngLatBounds();
+  pts.forEach(([lat, lon]) => b.extend([lon, lat]));
+  mapa.fitBounds(b, { padding, maxZoom: 18, duration: 1400 });
 }
 
 // ---------- painel ----------
@@ -107,62 +169,81 @@ const ICONES = {
   }).join('') + '</svg>',
 };
 
-function textoLugares(a, centro) {
+function textoLugares(a) {
   if (!cabeNaTerra(a)) return '';
-  const ms = marcosNoAnel(centro, a.km, marcos);
+  const ms = marcosNoAnel(centro(), a.km, marcos);
   if (ms.length) return ` Passa perto de ${ms.map((m) => `<strong>${escapa(m.nome)}</strong> (${m.direcao})`).join(' e ')}.`;
-  const c = cidadeNoAnel(centro, a.km, cidades);
+  const c = cidadeNoAnel(centro(), a.km, cidades);
   return c ? ` Passa perto de <strong>${escapa(c.nome)}</strong> (${c.direcao}).` : '';
 }
 
+const ROTULO_FONTE = { gps: 'Localização do aparelho', busca: 'Lugar buscado', arrasto: 'Pin ajustado à mão', inicial: 'Ponto de exemplo' };
+
 function desenharPainel() {
   const t = TAMANHOS[estado.tamanho];
-  const centro = { lat: estado.lat, lon: estado.lon };
   $('tamanhos').innerHTML = TAMANHOS.map((s, i) =>
     `<button type="button" data-i="${i}" aria-pressed="${i === estado.tamanho}">${ICONES[s.id]}${s.nome}</button>`).join('');
   $('titulo-painel').textContent = `Você virou ${t.quem}!`;
-  $('onde').textContent = estado.lugar ? `Pin em: ${estado.lugar}` : 'Arraste o pin até a sua casa.';
+  const quando = estado.quando ? ` · salvo em ${new Date(estado.quando).toLocaleDateString('pt-BR')}` : '';
+  $('onde').textContent = `${ROTULO_FONTE[estado.fonte]}${estado.lugar ? `: ${estado.lugar}` : ''}${quando}`;
   $('cartoes').innerHTML = aneis().map((a, i) =>
     `<button type="button" class="cartao" data-r="${i}" style="--c:${a.cor}" aria-pressed="${estado.foco === i}">
       <span class="nome">${escapa(a.nome)}</span><span class="km">${distancia(a.km)}</span>
-      <span class="frase">${escapa(fraseAnel(a.km))}${textoLugares(a, centro)}</span></button>`).join('');
+      <span class="frase">${escapa(fraseAnel(a.km))}${textoLugares(a)}</span></button>`).join('');
   $('nota').textContent = t.nota;
+  $('satelite').textContent = estado.satelite ? 'Mapa' : 'Satélite';
 }
 
-function atualizar(enquadrar = false) {
+function atualizar({ camera = false } = {}) {
   desenharPainel();
-  desenharAneis(enquadrar);
+  desenharAneis();
   desenharMarcos();
-  salvar();
+  if (camera) enquadrar();
+  guardar();
 }
 
-// ---------- mover o pin ----------
+// ---------- localização: só muda por ação manual ----------
 let nomeTimer;
-function mover(lat, lon, lugar = '', enquadrar = false) {
+function definirLocalizacao(lat, lon, fonte, lugar = '') {
   estado.lat = lat;
   estado.lon = normalizaLon(lon);
+  estado.fonte = fonte;
   estado.lugar = lugar;
-  pin.setLatLng([lat, lon]);
-  atualizar(enquadrar);
-  if (!lugar) {
-    clearTimeout(nomeTimer);
-    nomeTimer = setTimeout(() => {
-      nomeDoLugar(estado.lat, estado.lon)
-        .then((nome) => { estado.lugar = nome; $('onde').textContent = nome ? `Pin em: ${nome}` : ''; salvar(); })
-        .catch(() => { /* o nome da rua é opcional */ });
-    }, 900);
-  }
+  estado.quando = Date.now();
+  estado.foco = null;
+  pin.setLngLat([estado.lon, estado.lat]);
+  atualizar({ camera: fonte !== 'arrasto' });
+  if (!lugar) buscarNome();
+}
+function buscarNome() {
+  clearTimeout(nomeTimer);
+  const { lat, lon } = estado;
+  nomeTimer = setTimeout(() => {
+    nomeDoLugar(lat, lon)
+      .then((nome) => { if (estado.lat === lat && estado.lon === lon) { estado.lugar = nome; desenharPainel(); guardar(); } })
+      .catch(() => { /* o nome da rua é opcional */ });
+  }, 900);
 }
 
-pin.on('dragend', () => { const p = pin.getLatLng(); mover(p.lat, p.lng); });
-mapa.on('click', (e) => mover(e.latlng.lat, e.latlng.lng));
+pin.on('dragend', () => { const p = pin.getLngLat(); definirLocalizacao(p.lat, p.lng, 'arrasto'); });
 
+$('minha-localizacao').addEventListener('click', () => {
+  if (!('geolocation' in navigator)) { avisar('Este navegador não informa a localização.'); return; }
+  avisar('Procurando você…', 10000);
+  navigator.geolocation.getCurrentPosition(
+    (p) => { definirLocalizacao(p.coords.latitude, p.coords.longitude, 'gps'); avisar(`Achei você! Precisão de ≈ ${distancia(p.coords.accuracy / 1000)}. Sua localização fica salva.`); },
+    () => avisar('Não foi possível obter a localização. Busque o endereço ou arraste o pin.'),
+    { enableHighAccuracy: true, timeout: 10000 });
+});
+$('ir-pin').addEventListener('click', enquadrar);
+
+// Trocar o tamanho ou o anel em foco mexe só na câmera, nunca na localização.
 $('tamanhos').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-i]');
   if (!b) return;
   estado.tamanho = +b.dataset.i;
   estado.foco = null;
-  atualizar(true);
+  atualizar({ camera: true });
   avisar(TAMANHOS[estado.tamanho].fato);
 });
 $('cartoes').addEventListener('click', (e) => {
@@ -170,21 +251,18 @@ $('cartoes').addEventListener('click', (e) => {
   if (!b) return;
   const i = +b.dataset.r;
   estado.foco = estado.foco === i ? null : i;
-  atualizar(true);
+  atualizar({ camera: true });
 });
+
+function aplicarSatelite() {
+  mapa.setLayoutProperty('satelite', 'visibility', estado.satelite ? 'visible' : 'none');
+  mapa.setLayoutProperty('ruas', 'visibility', estado.satelite ? 'none' : 'visible');
+}
 $('satelite').addEventListener('click', () => {
-  satelite = !satelite;
-  mapa.removeLayer(satelite ? camadaRuas : camadaSatelite);
-  (satelite ? camadaSatelite : camadaRuas).addTo(mapa);
-  $('satelite').textContent = satelite ? 'Mapa' : 'Satélite';
-});
-$('minha-localizacao').addEventListener('click', () => {
-  if (!('geolocation' in navigator)) { avisar('Este navegador não informa a localização.'); return; }
-  avisar('Procurando você…');
-  navigator.geolocation.getCurrentPosition(
-    (p) => { mover(p.coords.latitude, p.coords.longitude, '', true); avisar(`Achei você! Precisão de ≈ ${distancia(p.coords.accuracy / 1000)}.`); },
-    () => avisar('Não foi possível obter a localização. Busque o endereço ou arraste o pin.'),
-    { enableHighAccuracy: true, timeout: 10000 });
+  estado.satelite = !estado.satelite;
+  if (mapa.getLayer('satelite')) aplicarSatelite();
+  desenharPainel();
+  guardar();
 });
 
 // ---------- busca ----------
@@ -196,9 +274,9 @@ function mostrarResultados(lista, vazio = '') {
     ? lista.map((r, i) => `<button type="button" data-h="${i}">${escapa(r.nome)}<small>${escapa(r.detalhe)}</small></button>`).join('')
     : (vazio ? `<p>${escapa(vazio)}</p>` : '');
 }
+const comoResultado = (m, dica = '') => ({ nome: m.nome, detalhe: `${(CATEGORIAS[m.cat] || CATEGORIAS.h).nome}${dica}`, lat: m.lat, lon: m.lon });
 $('busca').addEventListener('input', (e) => {
-  const doMarco = buscarMarcos(e.target.value, marcos).map((m) => ({ nome: m.nome, detalhe: `${(CATEGORIAS[m.cat] || CATEGORIAS.h).nome} · aperte Enter para buscar endereços`, lat: m.lat, lon: m.lon }));
-  mostrarResultados(doMarco);
+  mostrarResultados(buscarMarcos(e.target.value, marcos).map((m) => comoResultado(m, ' · aperte Enter para buscar endereços')));
 });
 $('form-busca').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -207,8 +285,8 @@ $('form-busca').addEventListener('submit', async (e) => {
   mostrarResultados([], 'Buscando…');
   try {
     const enderecos = await buscarEndereco(texto);
-    const doMarco = buscarMarcos(texto, marcos, 2).map((m) => ({ nome: m.nome, detalhe: (CATEGORIAS[m.cat] || CATEGORIAS.h).nome, lat: m.lat, lon: m.lon }));
-    mostrarResultados([...doMarco, ...enderecos], 'Nada encontrado. Tente rua e cidade, por exemplo: Rua Augusta, São Paulo.');
+    mostrarResultados([...buscarMarcos(texto, marcos, 2).map((m) => comoResultado(m)), ...enderecos],
+      'Nada encontrado. Tente rua e cidade, por exemplo: Rua Augusta, São Paulo.');
   } catch {
     mostrarResultados([], 'A busca de endereços não respondeu. Tente de novo em instantes.');
   }
@@ -220,21 +298,25 @@ $('resultados').addEventListener('click', (e) => {
   const r = resultados[+b.dataset.h];
   mostrarResultados([]);
   $('busca').value = '';
-  estado.foco = null;
-  mover(r.lat, r.lon, r.nome, true);
+  definirLocalizacao(r.lat, r.lon, 'busca', r.nome);
 });
 
-// ---------- dados ----------
+// ---------- dados e início ----------
 async function carregarJson(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return r.json();
 }
-atualizar(true);
-Promise.allSettled([carregarJson('dados/marcos.json'), carregarJson('dados/cidades.json')]).then(([m, c]) => {
+const dados = Promise.allSettled([carregarJson('dados/marcos.json'), carregarJson('dados/cidades.json')]);
+desenharPainel();
+mapa.on('load', async () => {
+  await prepararCamadas();
+  const [m, c] = await dados;
   if (m.status === 'fulfilled') marcos = lerMarcos(m.value);
+  else avisar('Os marcos não carregaram; os anéis continuam corretos.');
   if (c.status === 'fulfilled') cidades = lerCidades(c.value);
-  if (m.status !== 'fulfilled') avisar('Os marcos não carregaram; os anéis continuam corretos.');
-  atualizar(false);
-  if (!estado.lugar) mover(estado.lat, estado.lon);
+  atualizar({ camera: true });
+  if (!estado.lugar && estado.fonte !== 'inicial') buscarNome();
+  if (estado.fonte === 'gps') avisar('Usando a sua localização salva. Ela só muda quando você pedir.');
 });
+mapa.on('error', (e) => console.warn('Mapa:', e.error?.message || e));

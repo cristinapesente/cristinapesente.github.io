@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -30,6 +30,7 @@
     <div class="acoes">
       <button type="button" id="minha-localizacao">Minha localização</button>
       <button type="button" id="satelite">Satélite</button>
+      <button type="button" id="ir-pin">Ver meu pin</button>
     </div>
   </header>
 
@@ -40,7 +41,7 @@
       <p id="onde" class="onde"></p>
       <div id="cartoes"></div>
       <p id="nota" class="nota"></p>
-      <p class="nota">Arraste o pin ou toque no mapa. Os anéis mostram onde a nuvem de elétrons é mais densa; elétrons não andam em órbitas. Valores aproximados.</p>
+      <p class="nota">Sua localização fica salva e só muda quando você arrasta o pin, busca um lugar ou toca em Minha localização. Afaste o mapa para ver o globo. Os anéis mostram onde a nuvem de elétrons é mais densa; elétrons não andam em órbitas. Valores aproximados.</p>
     </div>
   </section>
 
@@ -48,7 +49,7 @@
 </main>
 
 <noscript><p class="semjs">Esta página precisa de JavaScript para mostrar o mapa.</p></noscript>
-<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
