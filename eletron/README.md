@@ -1,6 +1,6 @@
 # Se você fosse um elétron
 
-Mapa de ruas em que a pessoa coloca um pin na própria casa e escolhe o próprio tamanho: núcleo de urânio, núcleo de oxigênio, próton ou elétron. A página desenha, em escala, onde ficariam as camadas de elétrons do átomo e mostra que quadras, marcos e cidades ficam no caminho.
+Mapa de ruas em que a pessoa coloca um pin na própria casa e escolhe o próprio tamanho: núcleo de urânio, núcleo de oxigênio, próton ou elétron. A página desenha, em escala, onde ficariam as camadas de elétrons do átomo e mostra que quadras, marcos e cidades ficam no caminho. De longe, o mapa vira um globo 3D.
 
 Endereço: https://cristinapesente.github.io/eletron/
 
@@ -16,11 +16,12 @@ eletron/
 │   ├── textos.js       formatação e frases (funções puras)
 │   ├── lugares.js      marcos e cidades perto de cada anel (funções puras)
 │   ├── busca.js        cliente do Nominatim (endereços e nome da rua)
+│   ├── memoria.js      guarda a localização no navegador (localStorage)
 │   └── app.js          liga o mapa à interface
 ├── dados/
 │   ├── marcos.json     [nome, lat, lon, categoria, nota]; categoria: a, h, s ou n
 │   └── cidades.json    [nome, lat, lon, população, país]
-├── vendor/leaflet/     Leaflet 1.9.4 (licença BSD-2, ver LICENSE)
+├── vendor/maplibre/    MapLibre GL JS 5.24.1 (licença BSD-3, ver LICENSE.txt)
 └── tests/              testes com o executor nativo do Node
 ```
 
@@ -30,9 +31,13 @@ Não há etapa de build: os arquivos são servidos como estão pelo GitHub Pages
 
 ```sh
 cd eletron
-npm test                # 20 testes, sem dependências (Node 20 ou mais novo)
+npm test                # 25 testes, sem dependências (Node 20 ou mais novo)
 python3 -m http.server  # e abra http://localhost:8000
 ```
+
+## Localização
+
+A localização fica salva no navegador (`localStorage`, chave `eletron-local-v3`) e nunca sai dele, exceto para o Nominatim buscar o nome da rua. Ela só muda por ação da pessoa: arrastar o pin, escolher um resultado da busca ou tocar em *Minha localização*. Trocar o tamanho, mover o mapa, ligar o satélite ou recarregar a página não a altera. Toda mudança passa por `definirLocalizacao` em `js/app.js`.
 
 ## Como a escala funciona
 
