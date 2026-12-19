@@ -39,7 +39,7 @@ python3 -m http.server  # e abra http://localhost:8000
 
 ## Localização
 
-A localização fica salva no navegador (`localStorage`, chave `eletron-local-v3`) e nunca sai dele, exceto para o Nominatim buscar o nome da rua. Ela só muda por ação da pessoa: arrastar o pin, escolher um resultado da busca ou tocar em *Minha localização*. Trocar o tamanho, mover o mapa, ligar o satélite ou recarregar a página não a altera. Toda mudança passa por `definirLocalizacao` em `js/app.js`.
+A localização fica salva no navegador (`localStorage`, chave `eletron-local-v3`) e nunca sai dele, exceto para o Nominatim buscar o nome da rua. Ela só muda por ação da pessoa: arrastar o pin, escolher um resultado da busca ou tocar em *Minha localização*. Trocar o tamanho, mover o mapa, ligar o satélite ou recarregar a página não a altera. Toda mudança passa por `definirLocalizacao` em `js/app.js`. Pinça com dois dedos só aproxima o mapa, mesmo começando em cima do pin; toques rápidos ou tremidas (menos de 8 px) não movem o pin.
 
 ## Como a escala funciona
 

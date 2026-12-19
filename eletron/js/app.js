@@ -233,7 +233,36 @@ function buscarNome() {
   }, 900);
 }
 
-pin.on('dragend', () => { const p = pin.getLngLat(); definirLocalizacao(p.lat, p.lng, 'arrasto'); });
+// O pin só sai do lugar quando é arrastado com um dedo (ou o mouse) por uma distância de verdade.
+// Pinça com dois dedos aproxima o mapa, mesmo que um dos dedos comece em cima do pin.
+let toques = 0;
+let arrastoInvalido = false;
+const contarToques = (e) => {
+  toques = e.touches.length;
+  if (toques > 1) arrastoInvalido = true;
+};
+for (const tipo of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  mapa.getContainer().addEventListener(tipo, contarToques, { capture: true, passive: true });
+}
+const voltarPin = () => pin.setLngLat([estado.lon, estado.lat]);
+pin.on('dragstart', () => { arrastoInvalido = toques > 1; });
+pin.on('drag', () => { if (arrastoInvalido) voltarPin(); });
+pin.on('dragend', () => {
+  const salvo = mapa.project([estado.lon, estado.lat]);
+  const agora = mapa.project(pin.getLngLat());
+  const curto = Math.hypot(agora.x - salvo.x, agora.y - salvo.y) < 8;
+  if (arrastoInvalido || curto) {
+    arrastoInvalido = false;
+    voltarPin();
+    return;
+  }
+  const p = pin.getLngLat();
+  definirLocalizacao(p.lat, p.lng, 'arrasto');
+});
+// No iPhone, a pinça sobre o mapa não deve ampliar a página inteira.
+for (const tipo of ['gesturestart', 'gesturechange']) {
+  mapa.getContainer().addEventListener(tipo, (e) => e.preventDefault());
+}
 
 $('minha-localizacao').addEventListener('click', () => {
   if (!('geolocation' in navigator)) { avisar('Este navegador não informa a localização.'); return; }
