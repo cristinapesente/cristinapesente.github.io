@@ -133,3 +133,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ceu); outli
     border-width: 2px 0 0; border-radius: 22px 22px 0 0; box-shadow: none;
   }
 }
+
+/* Gestos: no mapa, pinça e arrasto ficam com o mapa, não com a página. */
+#mapa,#mapa .pin,#mapa .rotulo{touch-action:none}
+body{touch-action:manipulation}
