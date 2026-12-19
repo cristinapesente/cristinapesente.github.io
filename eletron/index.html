@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Se você fosse um elétron</title>
+<meta name="description" content="Coloque o seu pin no mapa e veja, em escala, por quais ruas, quadras e marcos passariam as camadas de elétrons de um átomo se você tivesse o tamanho do núcleo.">
+<meta name="theme-color" content="#0b1c21">
+<meta property="og:title" content="Se você fosse um elétron">
+<meta property="og:description" content="Um mapa de ruas com as camadas de elétrons de um átomo em escala, a partir da sua casa.">
+<meta property="og:url" content="https://cristinapesente.github.io/eletron/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='16' fill='%23ffc83d'/><circle cx='20' cy='20' r='7' fill='%23ff5a3c' stroke='%2310222a' stroke-width='3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+  <div id="mapa" role="application" aria-label="Mapa de ruas com o seu pin e as camadas de elétrons em escala"></div>
+
+  <header class="barra">
+    <h1 class="marca">Se você fosse um elétron…</h1>
+    <form id="form-busca" class="busca" role="search">
+      <label for="busca" class="oculto">Buscar endereço, cidade ou marco</label>
+      <input id="busca" type="search" placeholder="Seu endereço, cidade ou marco" autocomplete="off" enterkeyhint="search">
+      <div id="resultados" class="resultados" aria-live="polite"></div>
+    </form>
+    <div class="acoes">
+      <button type="button" id="minha-localizacao">Minha localização</button>
+      <button type="button" id="satelite">Satélite</button>
+    </div>
+  </header>
+
+  <section class="painel" aria-labelledby="titulo-painel">
+    <div id="tamanhos" class="tamanhos" role="group" aria-label="Seu tamanho"></div>
+    <div class="rolagem">
+      <h2 id="titulo-painel"></h2>
+      <p id="onde" class="onde"></p>
+      <div id="cartoes"></div>
+      <p id="nota" class="nota"></p>
+      <p class="nota">Arraste o pin ou toque no mapa. Os anéis mostram onde a nuvem de elétrons é mais densa; elétrons não andam em órbitas. Valores aproximados.</p>
+    </div>
+  </section>
+
+  <p id="aviso" class="aviso" role="status"></p>
+</main>
+
+<noscript><p class="semjs">Esta página precisa de JavaScript para mostrar o mapa.</p></noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
