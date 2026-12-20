@@ -30,6 +30,27 @@ function aneis() {
 }
 const cabeNaTerra = (a) => a.km < MEIA_VOLTA_KM * 0.98;
 
+// ---------- curiosidade e introdução ----------
+// A curiosidade fica no painel até a pessoa fechar ou trocar de tamanho.
+let fatoFechado = false;
+$('fechar-fato').addEventListener('click', () => { fatoFechado = true; $('fato').hidden = true; });
+
+// A introdução aparece na primeira visita; o botão ? reabre.
+const CHAVE_INTRO = 'eletron-intro-visto';
+function mostrarIntro(sim) {
+  $('intro').hidden = !sim;
+  if (sim) $('fechar-intro').focus();
+}
+$('fechar-intro').addEventListener('click', () => {
+  mostrarIntro(false);
+  try { localStorage.setItem(CHAVE_INTRO, '1'); } catch { /* navegação privada */ }
+});
+$('abrir-intro').addEventListener('click', () => mostrarIntro(true));
+$('intro').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('fechar-intro').click(); });
+let introVisto = false;
+try { introVisto = localStorage.getItem(CHAVE_INTRO) === '1'; } catch { /* sem armazenamento */ }
+mostrarIntro(!introVisto);
+
 // ---------- avisos ----------
 let avisoTimer;
 function avisar(texto, ms = 4500) {
@@ -194,7 +215,8 @@ function desenharPainel() {
   $('tamanhos').innerHTML = TAMANHOS.map((s, i) =>
     `<button type="button" data-i="${i}" aria-pressed="${i === estado.tamanho}">${ICONES[s.id]}${s.nome}</button>`).join('');
   $('titulo-painel').textContent = `Você virou ${t.quem}!`;
-  $('fato').textContent = t.fato;
+  $('fato-texto').textContent = t.fato;
+  $('fato').hidden = fatoFechado;
   const quando = estado.quando ? ` · salvo em ${new Date(estado.quando).toLocaleDateString('pt-BR')}` : '';
   $('onde').textContent = `${ROTULO_FONTE[estado.fonte]}${estado.lugar ? `: ${estado.lugar}` : ''}${quando}`;
   $('cartoes').innerHTML = aneis().map((a, i) =>
@@ -281,6 +303,7 @@ $('minha-localizacao').addEventListener('click', () => {
 $('tamanhos').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-i]');
   if (!b) return;
+  if (estado.tamanho !== +b.dataset.i) fatoFechado = false; // novo tamanho, nova curiosidade
   estado.tamanho = +b.dataset.i;
   estado.foco = null;
   atualizar({ camera: true });
