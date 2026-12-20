@@ -216,3 +216,46 @@ test('Autônomo de tecnologia tem INSS retido de 11% até o teto', () => {
   const teto = Calc.simular(tec({ fat: 20000 })).opcoes.find(o => o.chave === 'pf');
   perto(teto.inss, 0.11 * Calc.REGRAS.tetoINSS);
 });
+
+// ---------- áreas de atuação ----------
+
+test('Áreas: ids únicos, família conhecida e serviços que existem no catálogo da família', () => {
+  const ids = Calc.AREAS.map(a => a.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const a of Calc.AREAS) {
+    assert.match(a.id, /^[a-z0-9-]+$/, `id usável no endereço: ${a.id}`);
+    assert.ok(Calc.FAMILIAS[a.familia], `família de ${a.id}`);
+    assert.ok(a.nome && a.emoji && a.descricao && a.exemplo?.t && a.exemplo.fat > 0, `textos de ${a.id}`);
+    for (const id of a.servicos) assert.ok(Calc.SERVICOS[a.familia].some(sv => sv.id === id), `${a.id} → ${id}`);
+  }
+  for (const f of Object.keys(Calc.FAMILIAS)) {
+    assert.ok(Calc.SERVICOS[f]?.length, `catálogo da família ${f}`);
+    assert.ok(Calc.AREAS.some(a => a.familia === f), `área da família ${f}`);
+  }
+});
+
+test('Áreas: os serviços da área vêm primeiro e nenhum serviço da família some', () => {
+  for (const a of Calc.AREAS) {
+    const { principais, outros } = Calc.servicosDaArea(a);
+    const todos = Calc.SERVICOS[a.familia];
+    assert.equal(principais.length + outros.length, todos.length);
+    assert.deepEqual(new Set([...principais, ...outros]), new Set(todos));
+    if (a.servicos.length) assert.deepEqual(principais.map(sv => sv.id), a.servicos);
+  }
+  assert.equal(Calc.servicosDaArea(Calc.buscarArea('tecnologia')).outros.length, 0);
+});
+
+test('Áreas: nomes antigos das abas e links antigos continuam funcionando', () => {
+  assert.equal(Calc.buscarArea('psi').id, 'psicologia');
+  assert.equal(Calc.buscarArea('tec').id, 'tecnologia');
+  assert.equal(Calc.buscarArea('dados-ia').familia, 'tec');
+  assert.equal(Calc.buscarArea('nao-existe'), null);
+});
+
+test('Áreas: o exemplo de cada área simula sem erro', () => {
+  for (const a of Calc.AREAS) {
+    const servico = a.exemplo.servico || Calc.servicosDaArea(a).principais[0].id;
+    const r = Calc.simular(entrada({ perfil: a.familia, servico, fat: a.exemplo.fat, desp: a.exemplo.desp, func: a.exemplo.func || 0, saude: a.familia === 'psi' }));
+    assert.ok(r && r.melhor.liquido > 0, a.id);
+  }
+});
