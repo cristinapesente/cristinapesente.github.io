@@ -51,6 +51,7 @@ input[type=range]{width:100%;accent-color:var(--violet);margin-top:6px}
 .bars{display:flex;flex-direction:column;gap:14px}
 .bar{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;cursor:pointer;transition:border-color .15s}
 .bar:hover,.bar.sel{border-color:var(--ink)}
+.bar.best{background:var(--green-bg);border:2px solid var(--green)}
 .bar-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .bar-name{font-weight:600;color:var(--ink)}
 .bar-val{font:500 15px var(--mono);color:var(--ink)}
@@ -118,15 +119,6 @@ section,#resCard{scroll-margin-top:60px}
 .row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px;cursor:pointer;font-weight:500}
 .check input{accent-color:var(--violet);width:18px;height:18px;margin-top:2px}
-.meta6{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;margin-bottom:16px}
-.m6top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:600;color:var(--ink)}
-.m6bar{position:relative;height:14px;border-radius:99px;background:#ECE9E5;margin:22px 0 6px;overflow:visible}
-.m6bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .3s,background .3s}
-.m6bar b{position:absolute;top:-4px;width:3px;height:22px;background:var(--ink);border-radius:2px}
-.m6bar b span{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font:500 11px var(--mono);color:var(--muted);white-space:nowrap}
-.m6bar .das{background:var(--violet)}
-.m6bar b.dasb span{bottom:auto;top:24px;color:var(--violet)}
-.m6leg{margin-top:20px;display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--muted)}
 .plano{margin-top:16px;display:grid;gap:8px}
 .plano h3{margin-bottom:2px}
 .plano li{list-style:none;display:flex;gap:10px;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -215,13 +207,12 @@ section,#resCard{scroll-margin-top:60px}
       <div class="cena" id="cena" hidden><div><strong id="cenaT"></strong><div id="cenaM" style="margin-top:3px"></div></div><button id="voltar">↩ Voltar aos meus números</button></div>
       <div class="result-head">
         <div>
-          <div class="eyebrow" style="margin-bottom:8px">Menor custo para você (imposto + contador)</div>
+          <div class="eyebrow" style="margin-bottom:8px">Melhor formato para você</div>
           <div class="big" id="bestNet">—</div>
           <div style="margin-top:6px" id="bestName"></div>
         </div>
         <span class="badge b-green" id="bestSave"></span>
       </div>
-      <div class="meta6" id="meta6"></div>
       <div class="bars" id="bars"></div>
       <div class="legend"><span><b class="t-net"></b>No seu bolso</span><span><b class="t-tax"></b>Impostos e INSS</span><span><b class="t-exp"></b>Despesas</span></div>
       <div class="coach" id="coach"></div>
@@ -457,21 +448,12 @@ function calc(){
   document.getElementById('bestSave').textContent = `+ ${brl((best.net-worst.net)*12)} por ano vs. o pior caminho`;
   if (!selected || !ops.find(o=>o.key===selected)) selected = best.key;
 
-  // ---- Meta 6% ----
-  const carga = best.tax/R, ESC = 0.30, w = v => Math.min(100, v/ESC*100);
-  const cor = carga <= META+0.0005 ? 'var(--green)' : carga <= 0.10 ? 'var(--amber)' : 'var(--red)';
-  const st = carga <= META+0.0005 ? '<span class="badge b-green">✅ Na meta</span>'
-           : `<span class="badge ${carga<=0.10?'b-amber':'b-red'}">${pct(carga-META).replace('%','')} pontos acima da meta</span>`;
-  const dasNaMeta = best.ef != null && best.ef <= META + 0.0005;
-  const dasMark = best.ef != null && !dasNaMeta ? `<b class="dasb" style="left:${w(best.ef)}%;background:var(--violet)"><span>DAS ${pct(best.ef)}</span></b>` : '';
-  document.getElementById('meta6').innerHTML = `<div class="m6top"><span>🎯 Meta: 6% ou menos</span>${st}</div>
-    <div class="m6bar"><i style="width:${w(carga)}%;background:${cor}"></i><b style="left:${w(META)}%"><span>${dasNaMeta ? 'meta 6% = DAS ✅' : 'meta 6%'}</span></b>${dasMark}</div>
-    <div class="m6leg"><span>0%</span><span>Carga total do melhor caminho: <strong style="color:var(--ink)">${pct(carga)}</strong></span><span>30%</span></div>`;
+  const carga = best.tax/R;
 
   document.getElementById('bars').innerHTML = ops.map(o=>{
     const n = Math.max(0,o.net)/R*100, t = o.tax/R*100, e = o.exp/R*100;
-    return `<div class="bar ${o.key===selected?'sel':''}" data-k="${o.key}" role="button" tabindex="0">
-      <div class="bar-top"><span class="bar-name">${o.emo} ${o.nome} ${o.key===best.key?'<span class="badge b-green" style="padding:2px 8px;font-size:12px">melhor escolha</span>':''}</span><span class="bar-val">${brl(o.net)}</span></div>
+    return `<div class="bar ${o.key===selected?'sel':''} ${o.key===best.key?'best':''}" data-k="${o.key}" role="button" tabindex="0">
+      <div class="bar-top"><span class="bar-name">${o.emo} ${o.nome} ${o.key===best.key?'<span class="badge b-green" style="padding:2px 8px;font-size:12px">✅ melhor formato</span>':''}</span><span class="bar-val">${brl(o.net)}</span></div>
       <div class="track"><i class="t-net" style="width:${n}%"></i><i class="t-tax" style="width:${t}%"></i><i class="t-exp" style="width:${e}%"></i></div>
       <div class="bar-meta">${o.meta}</div></div>`;
   }).join('');
@@ -494,10 +476,10 @@ function calc(){
       : `Seu pró-labore está acima do necessário. Com ${brl(opt.PL)} o Fator R continua em 28% e sobram <strong>${brl(opt.net-mine.net)} a mais por mês</strong> (menos INSS e IR). Um pró-labore maior só se justifica se você quiser aumentar a aposentadoria.`;
   } else if (carga <= META+0.0005){
     emo='🏆'; cls='var(--green-bg)';
-    msg=`<strong>Meta batida!</strong> ${best.nome} deixa a carga total em ${pct(carga)}, dentro dos 6%.`;
+    msg=`<strong>Melhor formato: ${best.nome}.</strong> A carga total fica em ${pct(carga)}, dentro dos 6%.`;
   } else {
     emo='😌'; cls='var(--green-bg)';
-    msg=`<strong>Este é o menor imposto possível com seus números: ${pct(carga)}.</strong> Veja abaixo o que faz a carga passar de 6% e o que ainda dá para mexer.`;
+    msg=`<strong>Melhor formato: ${best.nome}.</strong> É o menor imposto possível com seus números: ${pct(carga)}.`;
   }
   const c = document.getElementById('coach'); c.style.background = cls;
   c.innerHTML = `<span class="emo">${emo}</span><p>${msg}</p>`;
@@ -529,7 +511,7 @@ function calc(){
   if (best.key==='lp') P.push(['🏛️',`No ano ${ANO}, o Lucro Presumido sai mais barato. Confira com a contabilidade: ele exige mais obrigações acessórias.`]);
   document.getElementById('plano').innerHTML = `<h3>🧭 Plano para chegar perto de 6%</h3>` + P.map(([i,t])=>`<li><span class="ok">${i}</span><span>${t}</span></li>`).join('');
 
-  document.getElementById('dockTxt').innerHTML = (cenaAtiva ? `${document.getElementById('cenaT').textContent} → ` : '') + `${best.emo} Menor imposto: ${best.nome} · <strong>${pct(carga)} · ${brl(best.net)}/mês</strong>`;
+  document.getElementById('dockTxt').innerHTML = (cenaAtiva ? `${document.getElementById('cenaT').textContent} → ` : '') + `${best.emo} Melhor formato: ${best.nome} · <strong>${pct(carga)} · ${brl(best.net)}/mês</strong>`;
   document.querySelectorAll('#anoSeg button').forEach(b=>b.classList.toggle('on', +b.dataset.ano===ANO));
 }
 
