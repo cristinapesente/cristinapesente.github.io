@@ -1,5 +1,5 @@
-// Testes do motor de cálculo da Terapia Fiscal.
-// Rodar com: node --test impostos-psicologia/tests/*.test.js
+// Testes do motor de cálculo da Bússola Fiscal.
+// Rodar com: node --test bussola-fiscal/tests/*.test.js
 // O motor fica dentro do index.html (<script id="motor">) para a página continuar
 // sendo um arquivo único; aqui ele é extraído e executado num contexto isolado.
 'use strict';
