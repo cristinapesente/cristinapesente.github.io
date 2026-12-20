@@ -304,7 +304,7 @@ section,#resCard{scroll-margin-top:60px}
     <li>Anexo III: 6% · 11,2% · 13,5% · 16% · 21% · 33%. Anexo V: 15,5% · 18% · 19,5% · 20,5% · 23% · 30,5%.</li>
     <li>Fator R = (pró-labore + salários de funcionários + FGTS) ÷ faturamento, supondo os 12 meses iguais. Pró-labore mínimo = salário mínimo de R$ 1.621.</li>
     <li>Pró-labore ótimo: a calculadora testa mais de 200 valores, de 1 salário mínimo até o faturamento, e fica com o que deixa mais dinheiro no bolso.</li>
-    <li>Sobre o pró-labore: 11% de INSS (até o teto) e IRRF pela tabela de 2026. O lucro distribuído é isento até R$ 50 mil/mês; acima, retenção de 10%.</li>
+    <li>Sobre o pró-labore: 11% de INSS (até o teto) e IRRF pela tabela de 2026. O lucro distribuído é isento até R$ 50 mil/mês; acima, retenção de 10% sobre o total, tratada aqui como custo (na prática é antecipação, que pode ser compensada na declaração anual).</li>
     <li>Em 2027 a CBS substitui PIS/Cofins dentro do DAS; a calculadora mantém a carga total do DAS, que é como a LC 214/2025 desenhou a transição.</li>
   </ul></details>
   <details data-sel="lp"><summary>Lucro Presumido (estimativa por ano)</summary><ul>
@@ -318,341 +318,560 @@ section,#resCard{scroll-margin-top:60px}
 <div id="dock" aria-live="polite"><span class="dtxt" id="dockTxt"></span><a href="#resCard">Ver conta</a></div>
 <footer class="wrap"><p class="warn">Terapia Fiscal · simulação educativa · valores de referência de 2026 e regras de transição da Reforma Tributária para 2027.</p></footer>
 
-<script>
-const SM = 1621, TETO = 8475.55, CBS_REF = 0.088, IBS_REF = 0.177, RED_SAUDE = 0.6;
-let ANO = 2027, PLv = 0;
-const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
-const pct = v => (v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
-const num = el => { const s = document.getElementById(el).value.replace(/\./g,'').replace(',','.').replace(/[^\d.]/g,''); return Math.max(0, parseFloat(s)||0); };
+<script id="motor">
+/*
+ * Motor de cálculo da Terapia Fiscal.
+ * Só funções puras: não lê nem escreve no DOM, então pode ser testado no Node
+ * (tests/motor.test.js extrai este bloco e roda os testes sobre ele).
+ */
+(function (raiz) {
+  'use strict';
 
-// IR mensal 2026 (tabela + redução Lei 15.270/2025)
-function irMensal(rend, deducoes){
-  const base = Math.max(0, rend - deducoes);
-  const faixas = [[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]];
-  let ir = 0;
-  for (const [lim,a,d] of faixas){ if (base <= lim){ ir = base*a - d; break; } }
-  ir = Math.max(0, ir);
-  let red = 0;
-  if (rend <= 5000) red = ir;
-  else if (rend <= 7350) red = Math.max(0, 978.62 - 0.133145*rend);
-  return Math.max(0, ir - red);
-}
-
-const ANEXO = {
-  III: [[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1.8e6,.16,35640],[3.6e6,.21,125640],[4.8e6,.33,648000]],
-  V:   [[180e3,.155,0],[360e3,.18,4500],[720e3,.195,9900],[1.8e6,.205,17100],[3.6e6,.23,62100],[4.8e6,.305,540000]]
-};
-function aliqEfetiva(anexo, rbt12){
-  if (rbt12 <= 0) return ANEXO[anexo][0][1];
-  for (const [lim,a,d] of ANEXO[anexo]) if (rbt12 <= lim) return (rbt12*a - d)/rbt12;
-  return null; // fora do Simples
-}
-
-function autonomo(R, D, SAL){
-  // INSS simplificado: 11% sobre o salário mínimo (contribuinte individual sem vínculo com empresa)
-  const inss = 0.11*SM, func = SAL*1.28; // funcionário de PF equiparada: salário + 20% patronal + 8% FGTS
-  const ir = irMensal(R, D + func + inss);
-  const tax = inss + ir, exp = D + func;
-  const linhas = [['Faturamento',R],['(−) Despesas no livro caixa',-D]];
-  if (SAL) linhas.push(['(−) Funcionários (salário + 20% INSS + 8% FGTS)',-func]);
-  linhas.push(['(−) INSS simplificado (11% de 1 salário mínimo)',-inss],['(−) IR carnê-leão',-ir]);
-  return {key:'pf', nome:'Autônoma · INSS simplificado', emo:'🧍', net:R-exp-tax, tax, exp, linhas, das:null,
-    meta:`IR ${pct(R?ir/R:0)} + INSS ${pct(R?inss/R:0)} · carga ${pct(R?tax/R:0)}`};
-}
-
-function simples(R, D, PL, nome, key, SAL=0){
-  PL = Math.max(SM, PL);
-  const func = SAL*1.08, folha = PL + func;
-  const fr = R ? folha/R : 0, anexo = fr >= 0.28 ? 'III' : 'V';
-  const ef = aliqEfetiva(anexo, R*12);
-  if (ef === null) return null;
-  const das = R*ef;
-  const inss = 0.11*Math.min(PL, TETO);
-  const irrf = irMensal(PL, Math.max(inss, 607.20));
-  const lucro = Math.max(0, R - das - D - func - PL);
-  const irDiv = lucro > 50000 ? lucro*0.10 : 0;
-  const tax = das + inss + irrf + irDiv, exp = D + func;
-  const linhas = [['Faturamento',R],[`(−) DAS Anexo ${anexo} (alíquota efetiva ${pct(ef)})`,-das],['(−) Despesas do consultório + contabilidade',-D]];
-  if (SAL) linhas.push(['(−) Funcionários (salário + 8% FGTS)',-func]);
-  linhas.push(['Pró-labore bruto',PL],['(−) INSS sobre pró-labore (11%)',-inss],['(−) IR retido no pró-labore',-irrf],['(+) Lucro distribuído (isento)',lucro]);
-  if (irDiv) linhas.push(['(−) Retenção 10% sobre lucros acima de R$ 50 mil',-irDiv]);
-  return {key, nome, emo: anexo==='III'?'🌿':'🥀', net:R-exp-tax, tax, exp, anexo, fr, PL, ef, das, inss, irrf, irDiv, linhas,
-    meta:`Fator R ${pct(fr)} → Anexo ${anexo} · pró-labore ${brl(PL)} · DAS ${pct(ef)} · carga ${pct(R?tax/R:0)}`};
-}
-
-// Otimizador: testa o pró-labore de 1 salário mínimo até o faturamento e fica com o que deixa mais no bolso
-function otimoSimples(R, D, SAL){
-  const lim = Math.max(SM, Math.ceil((0.28*R - SAL*1.08)/10)*10);
-  const cands = [SM, lim];
-  for (let i=0;i<=200;i++) cands.push(Math.round((SM + (R-SM)*i/200)/10)*10);
-  let best = null;
-  for (const pl of cands){
-    const o = simples(R, D, pl, 'PJ Simples · pró-labore ótimo', 's3', SAL);
-    if (o && (!best || o.net > best.net + 0.5 || (Math.abs(o.net-best.net)<=0.5 && o.PL < best.PL))) best = o;
-  }
-  return best;
-}
-
-function consumo(R, iss){
-  const red = document.getElementById('saude').checked ? RED_SAUDE : 0, k = 1-red;
-  if (ANO === 2026) return [['(−) PIS + Cofins (3,65%)', 0.0365*R]];
-  const L = [[`(−) CBS ${ANO} (${pct(CBS_REF*k)}${red?', com redução saúde':''})`, CBS_REF*k*R]];
-  const ibsPeso = ANO >= 2033 ? 1 : ANO >= 2029 ? 0.1 : 0, issPeso = ANO >= 2033 ? 0 : ANO >= 2029 ? 0.9 : 1;
-  if (ibsPeso) L.push([`(−) IBS ${ANO} (${pct(IBS_REF*k*ibsPeso)})`, IBS_REF*k*ibsPeso*R]);
-  if (issPeso) L.push([`(−) ISS (${(iss*issPeso).toLocaleString('pt-BR',{maximumFractionDigits:2})}%)`, iss/100*issPeso*R]);
-  return L;
-}
-function presumido(R, D, iss, SAL=0){
-  const PL = SM, baseP = 0.32*R, func = SAL*1.28;
-  const irpj = 0.15*baseP + 0.10*Math.max(0, baseP-20000);
-  const cons = consumo(R, iss), consT = cons.reduce((a,[,v])=>a+v,0);
-  const csll = 0.09*baseP, cbs = consT, issV = 0;
-  const patronal = 0.20*PL, inss = 0.11*PL, irrf = irMensal(PL, Math.max(inss,607.20));
-  const lucro = Math.max(0, R - irpj - csll - cbs - issV - patronal - D - func - PL);
-  const irDiv = lucro > 50000 ? lucro*0.10 : 0;
-  const tax = irpj+csll+cbs+issV+patronal+inss+irrf+irDiv;
-  const linhas = [['Faturamento',R],['(−) IRPJ (presunção 32%)',-irpj],['(−) CSLL',-csll],...cons.map(([k,v])=>[k,-v]),
-    ['(−) INSS patronal 20% sobre pró-labore',-patronal],['(−) Despesas do consultório + contabilidade',-D],...(SAL?[['(−) Funcionários (salário + 20% INSS + 8% FGTS)',-func]]:[]),['Pró-labore bruto (1 salário mínimo)',PL],['(−) INSS do sócio (11%)',-inss],['(−) IR retido no pró-labore',-irrf],['(+) Lucro distribuído (isento)',lucro]];
-  if (irDiv) linhas.push(['(−) Retenção 10% sobre lucros acima de R$ 50 mil',-irDiv]);
-  return {key:'lp', nome:`PJ Lucro Presumido · ${ANO}`, emo:'🏛️', net:R-D-func-tax, tax, exp:D+func, linhas, meta:`Carga: ${pct(R?tax/R:0)} do faturamento`};
-}
-
-function plIdeal(R){ return otimoSimples(R, num('desp')+num('cont'), num('func'))?.PL ?? SM; }
-
-let selected = null, AUTO = true;
-const plEl = document.getElementById('pl');
-const META = 0.06;
-
-function calc(){
-  const R = num('fat'), D = num('desp'), iss = num('iss'), C = num('cont'), SAL = num('func'), DJ = D + C;
-  const opt = R > 0 ? otimoSimples(R, DJ, SAL) : null;
-  if (AUTO && opt) PLv = opt.PL;
-  PLv = Math.max(SM, PLv);
-  const maxPL = Math.max(SM*2, Math.round(R*0.6), PLv);
-  plEl.min = SM; plEl.max = maxPL; plEl.value = PLv;
-  const PL = PLv, plIn = document.getElementById('plIn');
-  if (document.activeElement !== plIn) plIn.value = fmt(PL);
-  const fr = R ? (PL + SAL*1.08)/R : 0;
-  document.getElementById('plPct').textContent = `Fator R ${pct(fr)}`;
-  const tag = document.getElementById('autoTag');
-  tag.className = 'auto ' + (AUTO ? 'b-green' : 'b-amber');
-  tag.textContent = AUTO ? '🎯 automático: menor imposto' : '✋ valor seu (manual)';
-
-  const mine = (!AUTO && opt && Math.abs(PL - opt.PL) > 5) ? simples(R,DJ,PL,'PJ Simples · seu pró-labore','sv',SAL) : null;
-  const ops = [autonomo(R,D,SAL), opt, mine, presumido(R,DJ,iss,SAL)].filter(Boolean);
-  if (!ops.length || R <= 0){ document.getElementById('bars').innerHTML='<p>Informe o faturamento para começar.</p>'; return; }
-  const best = ops.reduce((a,b)=> b.net>a.net?b:a);
-  const worst = ops.reduce((a,b)=> b.net<a.net?b:a);
-  document.getElementById('bestNet').textContent = brl(best.net) + ' /mês';
-  document.getElementById('bestName').innerHTML = `${best.emo} <strong>${best.nome}</strong> · imposto: ${pct(best.tax/R)}`;
-  document.getElementById('bestSave').textContent = `+ ${brl((best.net-worst.net)*12)} por ano vs. o pior caminho`;
-  if (!selected || !ops.find(o=>o.key===selected)) selected = best.key;
-
-  const carga = best.tax/R;
-
-  document.getElementById('bars').innerHTML = ops.map(o=>{
-    const n = Math.max(0,o.net)/R*100, t = o.tax/R*100, e = o.exp/R*100;
-    return `<div class="bar ${o.key===selected?'sel':''} ${o.key===best.key?'best':''}" data-k="${o.key}" role="button" tabindex="0">
-      <div class="bar-top"><span class="bar-name">${o.emo} ${o.nome} ${o.key===best.key?'<span class="badge b-green" style="padding:2px 8px;font-size:12px">✅ melhor formato</span>':''}</span><span class="bar-val">${brl(o.net)}</span></div>
-      <div class="track"><i class="t-net" style="width:${n}%"></i><i class="t-tax" style="width:${t}%"></i><i class="t-exp" style="width:${e}%"></i></div>
-      <div class="bar-meta">${o.meta}</div></div>`;
-  }).join('');
-  document.querySelectorAll('.bar').forEach(b=>{
-    const go=()=>{selected=b.dataset.k; calc();};
-    b.onclick=go; b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};
+  /** Parâmetros legais. Valores mensais de referência de 2026; CBS/IBS são estimativas. */
+  const REGRAS = Object.freeze({
+    salarioMinimo: 1621,
+    tetoINSS: 8475.55,
+    inss: { simplificado: 0.11, socio: 0.11, patronal: 0.20, fgts: 0.08 },
+    ir: {
+      // [limite da base, alíquota, parcela a deduzir]
+      faixas: [[2428.80, 0, 0], [2826.65, 0.075, 182.16], [3751.05, 0.15, 394.16], [4664.68, 0.225, 675.49], [Infinity, 0.275, 908.73]],
+      descontoSimplificado: 607.20,
+      // Lei 15.270/2025: isenção até R$ 5 mil e redução parcial até R$ 7.350
+      isencaoAte: 5000, reducaoAte: 7350, reducaoFixa: 978.62, reducaoFator: 0.133145,
+    },
+    lucros: { limiteIsentoMensal: 50000, retencao: 0.10 },
+    simples: {
+      fatorRMinimo: 0.28,
+      limitePrimeiraFaixa: 180000,
+      // [limite RBT12, alíquota nominal, parcela a deduzir]
+      anexos: {
+        III: [[180e3, 0.06, 0], [360e3, 0.112, 9360], [720e3, 0.135, 17640], [1.8e6, 0.16, 35640], [3.6e6, 0.21, 125640], [4.8e6, 0.33, 648000]],
+        V:   [[180e3, 0.155, 0], [360e3, 0.18, 4500], [720e3, 0.195, 9900], [1.8e6, 0.205, 17100], [3.6e6, 0.23, 62100], [4.8e6, 0.305, 540000]],
+      },
+    },
+    presumido: { presuncao: 0.32, irpj: 0.15, adicional: 0.10, limiteAdicionalMensal: 20000, csll: 0.09, pisCofins: 0.0365 },
+    consumo: { cbs: 0.088, ibs: 0.177, reducaoSaude: 0.6 },
+    metaCarga: 0.06,
   });
 
-  const s = ops.find(o=>o.key===selected);
-  document.getElementById('detail').innerHTML = `<h3>${s.emo} A conta de “${s.nome}”</h3><table>${s.linhas.map(([k,v])=>`<tr><td>${k}</td><td>${brl(v)}</td></tr>`).join('')}
-    <tr class="total"><td>No seu bolso</td><td>${brl(s.net)}</td></tr><tr><td>Total de impostos e INSS</td><td>${brl(s.tax)} (${pct(s.tax/R)})</td></tr></table>`;
+  // ---------- formatação e entrada ----------
+  const fmtMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const fmtPct = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const fmtNum = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+  const brl = v => fmtMoeda.format(v);
+  const pct = v => fmtPct.format(v * 100) + '%';
+  const numero = v => fmtNum.format(+v);
+  const escapar = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // ---- coach ----
-  const pf = ops.find(o=>o.key==='pf');
-  let emo, cls, msg;
-  if (mine && mine.net < opt.net - 0.5){
-    emo = mine.anexo==='V' ? '😰' : '🙂'; cls = mine.anexo==='V' ? 'var(--red-bg)' : 'var(--amber-bg)';
-    msg = mine.anexo==='V'
-      ? `<strong>Sinal de ansiedade fiscal!</strong> Com pró-labore de ${brl(mine.PL)} o Fator R fica em ${pct(mine.fr)} e o DAS vai para ${pct(mine.ef)} (Anexo V). Com ${brl(opt.PL)} você volta ao Anexo III e ganha <strong>${brl(opt.net-mine.net)} a mais por mês</strong>.`
-      : `Seu pró-labore está acima do necessário. Com ${brl(opt.PL)} o Fator R continua em 28% e sobram <strong>${brl(opt.net-mine.net)} a mais por mês</strong> (menos INSS e IR). Um pró-labore maior só se justifica se você quiser aumentar a aposentadoria.`;
-  } else if (carga <= META+0.0005){
-    emo='🏆'; cls='var(--green-bg)';
-    msg=`<strong>Melhor formato: ${best.nome}.</strong> A carga total fica em ${pct(carga)}, dentro dos 6%.`;
-  } else {
-    emo='😌'; cls='var(--green-bg)';
-    msg=`<strong>Melhor formato: ${best.nome}.</strong> É o menor imposto possível com seus números: ${pct(carga)}.`;
+  /** "1.234,56" → 1234.56. Texto vazio ou inválido vira 0; nunca negativo. */
+  function lerNumero(texto) {
+    const limpo = String(texto).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+    return Math.max(0, parseFloat(limpo) || 0);
   }
-  const c = document.getElementById('coach'); c.style.background = cls;
-  c.innerHTML = `<span class="emo">${emo}</span><p>${msg}</p>`;
 
-  // ---- plano para chegar perto de 6% ----
-  const P = [];
-  if (best.key==='pf'){
-    P.push(['✅',`Continue como autônoma com o <strong>INSS simplificado</strong> (11% de 1 salário mínimo = ${brl(0.11*SM)}). Com o livro caixa, o IR fica em ${brl(best.tax-0.11*SM)}.`]);
-    if (opt) P.push(['📈',`Se o faturamento crescer, a PJ no Simples entra em cena: hoje ela deixaria ${brl(opt.net)} (carga de ${pct(opt.tax/R)}).`]);
+  /**
+   * Aplica a pontuação brasileira enquanto a pessoa digita.
+   * Devolve o texto formatado e a nova posição do cursor (contando dígitos e vírgula).
+   * Em campos de porcentagem (milhar = false), o ponto digitado vira vírgula decimal.
+   */
+  function mascararNumero(texto, cursor, milhar) {
+    const fonte = milhar ? texto : texto.replace(/\./g, ',');
+    const posicao = cursor ?? fonte.length;
+    const guardados = fonte.slice(0, posicao).replace(/[^\d,]/g, '').length;
+    const bruto = fonte.replace(/\./g, '').replace(/[^\d,]/g, '');
+    const iv = bruto.indexOf(',');
+    let inteiro = iv < 0 ? bruto : bruto.slice(0, iv);
+    const decimal = iv < 0 ? null : bruto.slice(iv + 1).replace(/,/g, '').slice(0, 2);
+    inteiro = inteiro.replace(/^0+(?=\d)/, '');
+    if (inteiro === '' && decimal !== null) inteiro = '0';
+    if (milhar) inteiro = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const saida = inteiro + (decimal !== null ? ',' + decimal : '');
+    let n = 0, c = 0;
+    while (c < saida.length && n < guardados) { if (/[\d,]/.test(saida[c])) n++; c++; }
+    return { texto: saida, cursor: c };
   }
-  if (opt && best.key!=='pf'){
-    const fol = SAL ? ` (seus funcionários já cobrem ${pct(SAL*1.08/R)} do Fator R)` : '';
-    P.push([opt.anexo==='III'?'✅':'⚠️', opt.anexo==='III'
-      ? `Pró-labore ótimo: <strong>${brl(opt.PL)}</strong>${fol}. É o mínimo para o Fator R ficar em 28% e o DAS ficar no Anexo III (${pct(opt.ef)}).`
-      : `Neste faturamento, compensa mais ficar no Anexo V com pró-labore mínimo do que pagar IR alto no pró-labore.`]);
-    if (R*12 > 180000) P.push(['📊',`Acima de R$ 15 mil por mês (R$ 180 mil no ano) o Simples sai da 1ª faixa: a alíquota efetiva do DAS passa de 6% para ${pct(opt.ef)}. É a regra progressiva do Simples. Abrir várias empresas para ficar na 1ª faixa é planejamento abusivo.`]);
-    else P.push(['✅','Seu faturamento está na 1ª faixa do Simples: o DAS fica nos 6% mínimos do Anexo III.']);
-    const parts = [];
-    if (opt.das - 0.06*R > 1) parts.push(`DAS acima de 6%: ${brl(opt.das-0.06*R)}`);
-    parts.push(`INSS do pró-labore: ${brl(opt.inss)} (vira aposentadoria)`);
-    parts.push(opt.irrf > 1 ? `IR do pró-labore: ${brl(opt.irrf)}` : 'IR do pró-labore: zero (até R$ 5 mil)');
-    if (opt.irDiv) parts.push(`retenção sobre lucros: ${brl(opt.irDiv)}`);
-    P.push(['🔎',`No Simples, o que passa dos 6% é: ${parts.join(' · ')}.`]);
-    if (!SAL) P.push(['🧑‍💼','Vai contratar secretária ou recepcionista? O salário dela entra no Fator R e permite baixar o seu pró-labore. Preencha o campo de funcionários para testar.']);
-    if (opt.irDiv) P.push(['💸',`O lucro passou de R$ 50 mil no mês e teve retenção de ${brl(opt.irDiv)}. Distribuir em meses diferentes, abaixo de R$ 50 mil cada, evita a retenção.`]);
+
+  // ---------- regras ----------
+  /** IR mensal pela tabela progressiva, com a redução da Lei 15.270/2025. */
+  function irMensal(rendimento, deducoes) {
+    const { faixas, isencaoAte, reducaoAte, reducaoFixa, reducaoFator } = REGRAS.ir;
+    const base = Math.max(0, rendimento - deducoes);
+    const [, aliquota, deduzir] = faixas.find(([limite]) => base <= limite);
+    const ir = Math.max(0, base * aliquota - deduzir);
+    let reducao = 0;
+    if (rendimento <= isencaoAte) reducao = ir;
+    else if (rendimento <= reducaoAte) reducao = Math.max(0, reducaoFixa - reducaoFator * rendimento);
+    return Math.max(0, ir - reducao);
   }
-  if (pf && best.key!=='pf' && R <= 6000) P.push(['🧍',`Comparação: como autônoma com INSS simplificado você ficaria com ${brl(pf.net)} (carga de ${pct(pf.tax/R)}).`]);
-  if (opt && best.key==='pf' && opt.tax < best.tax - 1) P.push(['🧾',`A PJ teria imposto um pouco menor (${pct(opt.tax/R)}), mas o contador de ${brl(num('cont'))} anula a diferença. A autônoma deixa mais no bolso.`]);
-  if (best.key==='lp') P.push(['🏛️',`No ano ${ANO}, o Lucro Presumido sai mais barato. Confira com a contabilidade: ele exige mais obrigações acessórias.`]);
-  document.getElementById('plano').innerHTML = `<h3>🧭 Plano para chegar perto de 6%</h3>` + P.map(([i,t])=>`<li><span class="ok">${i}</span><span>${t}</span></li>`).join('');
 
-  document.getElementById('dockTxt').innerHTML = (cenaAtiva ? `${document.getElementById('cenaT').textContent} → ` : '') + `${best.emo} Melhor formato: ${best.nome} · <strong>${pct(carga)} · ${brl(best.net)}/mês</strong>`;
-  document.querySelectorAll('#anoSeg button').forEach(b=>b.classList.toggle('on', +b.dataset.ano===ANO));
-}
-
-// needle: escala visual 0–60% do faturamento, marca em 28%
-function placeNeedle(){
-  const R = num('fat'), fr = R ? (PLv + num('func')*1.08)/R : 0;
-  const pos = Math.min(100, fr/0.6*100);
-  document.getElementById('needle').style.left = `calc(${pos}% - 2px)`;
-  document.querySelector('.meter').style.background = `linear-gradient(90deg,var(--red-bg) 0 ${0.28/0.6*100}%,var(--green-bg) ${0.28/0.6*100}% 100%)`;
-  document.querySelector('.meter .mark').style.left = `${0.28/0.6*100}%`;
-}
-function run(){ calc(); placeNeedle(); }
-
-// ---------- pontuação automática (1.234.567,89) ----------
-const fmt = v => (+v).toLocaleString('pt-BR',{maximumFractionDigits:2});
-function maskNumber(el, thousands){
-  const pos = el.selectionStart ?? el.value.length;
-  const keep = el.value.slice(0,pos).replace(/[^\d,]/g,'').length;
-  let raw = el.value.replace(/\./g,'').replace(/[^\d,]/g,'');
-  const i = raw.indexOf(',');
-  let int = i<0 ? raw : raw.slice(0,i), dec = i<0 ? null : raw.slice(i+1).replace(/,/g,'').slice(0,2);
-  int = int.replace(/^0+(?=\d)/,'');
-  if (int === '' && dec !== null) int = '0';
-  if (thousands) int = int.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-  const out = int + (dec !== null ? ','+dec : '');
-  el.value = out;
-  let n = 0, c = 0;
-  while (c < out.length && n < keep){ if (/[\d,]/.test(out[c])) n++; c++; }
-  try { el.setSelectionRange(c,c); } catch(e){}
-}
-function userEdit(){ if (cenaAtiva){ cenaAtiva=false; snap=null; document.getElementById('cena').hidden=true; } }
-
-['fat','desp','cont','iss','func'].forEach(id=>{
-  const el=document.getElementById(id);
-  el.addEventListener('input', ()=>{ maskNumber(el, id!=='iss'); userEdit(); run(); });
-  el.addEventListener('blur', ()=>{ el.value = fmt(num(id)); });
-});
-const plIn = document.getElementById('plIn');
-plIn.addEventListener('input', ()=>{ maskNumber(plIn, true); PLv = num('plIn'); AUTO=false; selected='sv'; userEdit(); run(); });
-plIn.addEventListener('blur', ()=>{ PLv = Math.max(SM, num('plIn')); plIn.value = fmt(PLv); run(); });
-plEl.addEventListener('input', ()=>{ PLv = +plEl.value; AUTO=false; selected='sv'; userEdit(); run(); });
-document.getElementById('otimo').onclick = ()=>{ AUTO = true; selected = null; userEdit(); run(); flash(); };
-document.querySelectorAll('#anoSeg button').forEach(b=>b.onclick=()=>{ ANO=+b.dataset.ano; selected='lp'; userEdit(); run(); flash(); });
-document.getElementById('saude').onchange = ()=>{ selected='lp'; userEdit(); run(); flash(); };
-
-// ---------- cenários: todo clique na página mexe na calculadora ----------
-const SIMS = {
-  intro:{t:'👩‍⚕️ Exemplo de consultório', fat:15000, desp:2500, cont:400, iss:2, func:0, pl:'ideal', ano:2027, saude:true, sel:'best', m:'Consultório com R$ 15 mil por mês, já no menor imposto possível: DAS de 6% no Anexo III.'},
-  comp:{t:'🧮 Todos os caminhos', pl:'ideal', sel:'best', m:'Autônoma, Simples com pró-labore ótimo e Lucro Presumido, lado a lado. O selo “menor imposto” marca o vencedor.'},
-  pl1:{t:'💼 Pró-labore mínimo', pl:'min', sel:'sv', m:'O piso é 1 salário mínimo (R$ 1.621). Na conta abaixo aparecem os 11% de INSS descontados de você.'},
-  pl2:{t:'💼 Quanto custa o pró-labore', pl:'ideal', sel:'sv', m:'Veja as linhas de INSS (11%) e IR retido. Desde 2026, pró-labore de até R$ 5 mil não paga IR.'},
-  pl3:{t:'🎯 Fator R em 28%', pl:'ideal', sel:'s3', m:'A calculadora pôs o pró-labore no mínimo que mantém o Fator R em 28%: Anexo III, a partir de 6%. Arraste para baixo e veja a alíquota saltar.'},
-  pl4:{t:'💸 Lucro acima de R$ 50 mil', fat:100000, pl:'ideal', sel:'s3', m:'Com R$ 100 mil por mês o lucro distribuído passa de R$ 50 mil e aparece a retenção de 10% na conta.'},
-  ex15:{t:'🪞 Exemplo de R$ 15 mil', fat:15000, desp:2500, cont:400, pl:'min', sel:'sv', m:'Com 1 salário mínimo de pró-labore você está no Anexo V. Toque em “🎯 Voltar ao menor imposto possível” e veja a economia.'},
-  y2026:{t:'📅 2026, o ano de teste', ano:2026, sel:'lp', m:'O Lucro Presumido ainda paga PIS e Cofins (3,65%) e ISS cheio. No Simples nada muda.'},
-  y2027:{t:'📅 2027: chega a CBS', ano:2027, sel:'lp', m:'PIS e Cofins acabam e entra a CBS. Veja a nova linha na conta do Lucro Presumido.'},
-  y2029:{t:'📅 2029: começa a troca do ISS', ano:2029, sel:'lp', m:'O ISS cai para 90% e o IBS entra com 10% do peso. Compare com 2027 no seletor de ano.'},
-  y2033:{t:'📅 2033: sistema novo completo', ano:2033, sel:'lp', m:'ISS extinto, CBS e IBS cheios. Para saúde, a redução de 60% faz muita diferença aqui.'},
-  rsaude:{t:'🏥 Redução da saúde', saude:true, ano:2033, sel:'lp', m:'Desmarque a caixa “redução de 60% da saúde” para ver quanto ela economiza.'},
-  rsimples:{t:'🧾 O Simples continua', ano:2027, pl:'ideal', sel:'s3', m:'Em 2027 a CBS entra no lugar do PIS/Cofins dentro do DAS, e a carga total segue a mesma.'},
-  rempresas:{t:'🏢 Atendendo empresas', ano:2033, sel:'lp', m:'Clientes empresas aproveitam crédito da CBS/IBS que você destaca na nota. Fora do Simples, o crédito é cheio — pode valer comparar com o regime híbrido.'},
-  t1:{t:'🏢 Hora de abrir a PJ?', fat:8000, desp:1000, pl:'ideal', sel:'best', m:'Com R$ 8 mil por mês, compare a autônoma com a PJ já pagando o contador. Baixe o faturamento para achar o seu ponto de virada.'},
-  t2:{t:'⚖️ Pró-labore em 28%', pl:'ideal', sel:'s3', m:'Folha em 28% do faturamento: Anexo III garantido, com o menor pró-labore possível.'},
-  t9:{t:'🪙 INSS simplificado', fat:4500, desp:800, func:0, pl:'ideal', sel:'pf', m:'Com R$ 4.500 por mês, a autônoma com INSS de 11% sobre o mínimo e IR zerado fica abaixo dos 6%.'},
-  tfunc:{t:'🧑‍💼 Funcionária no Fator R', func:2000, pl:'ideal', sel:'s3', m:'Uma recepcionista de R$ 2.000 entra na folha: o pró-labore necessário para 28% cai na mesma medida.'},
-  t3:{t:'📆 O faturamento subiu', fat:22000, pl:4200, sel:'sv', m:'O faturamento foi de R$ 15 mil para R$ 22 mil e o pró-labore ficou em R$ 4.200. O Fator R caiu para 19% e você voltou ao Anexo V.'},
-  t4:{t:'💸 Lucro isento', fat:100000, pl:'ideal', sel:'s3', m:'Até R$ 50 mil por mês o lucro sai sem IR. Acima disso, retenção de 10% sobre o total.'},
-  t5:{t:'📒 Livro caixa', desp:4000, sel:'pf', m:'R$ 4.000 de despesas no livro caixa reduzem a base do carnê-leão. Mude as despesas e veja o IR mudar.'},
-  t6:{t:'🏥 Código de saúde na nota', saude:true, ano:2033, sel:'lp', m:'Com o código de saúde, CBS e IBS caem 60%. Desmarque a caixa para ver o custo de errar o código.'},
-  t7:{t:'🧑‍🤝‍🧑 Faturamento maior, uma empresa só', fat:30000, pl:'ideal', sel:'s3', m:'Com R$ 30 mil por mês você sai da 1ª faixa, mas a alíquota efetiva sobe devagar. Duas PJs dobrariam o contador e trariam risco de autuação.'},
-  t8:{t:'🗓️ Revisão anual', ano:2033, sel:'lp', m:'A mesma clínica em 2033. Troque o ano no seletor para ver como a melhor opção pode mudar.'},
-};
-let snap = null, cenaAtiva = false;
-const fields = ['fat','desp','cont','iss','func'];
-function flash(){
-  ['resCard','dock'].forEach(id=>{ const e=document.getElementById(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
-}
-function applySim(key, scroll=true){
-  const S = SIMS[key]; if (!S) return;
-  // cada cenário parte dos SEUS números (não se acumula com o cenário anterior)
-  if (!cenaAtiva) snap = {v:fields.map(f=>document.getElementById(f).value), pl:PLv, auto:AUTO, ano:ANO, saude:document.getElementById('saude').checked, sel:selected};
-  else restoreSnap();
-  for (const f of fields) if (S[f] !== undefined) document.getElementById(f).value = fmt(S[f]);
-  if (S.ano) ANO = S.ano;
-  if (S.saude !== undefined) document.getElementById('saude').checked = S.saude;
-  const R = num('fat');
-  if (S.pl === 'min'){ PLv = SM; AUTO = false; } else if (S.pl === 'ideal') AUTO = true; else if (typeof S.pl === 'number'){ PLv = S.pl; AUTO = false; }
-  selected = S.sel === 'best' ? null : (S.sel || selected);
-  cenaAtiva = true;
-  document.getElementById('cenaT').textContent = S.t;
-  document.getElementById('cenaM').textContent = S.m;
-  document.getElementById('cena').hidden = false;
-  run(); flash();
-  if (scroll) document.getElementById('resCard').scrollIntoView({behavior:'smooth', block:'start'});
-}
-function restoreSnap(){ if (snap){ fields.forEach((f,i)=>document.getElementById(f).value=snap.v[i]); PLv=snap.pl; AUTO=snap.auto; ANO=snap.ano; document.getElementById('saude').checked=snap.saude; selected=snap.sel; } }
-document.getElementById('voltar').onclick = ()=>{
-  restoreSnap();
-  snap=null; cenaAtiva=false; document.getElementById('cena').hidden=true; run(); flash();
-};
-document.querySelectorAll('[data-sim]').forEach(el=>{
-  el.tabIndex = 0; el.setAttribute('role','button');
-  const chip = document.createElement('span'); chip.className='simchip'; chip.textContent='▶ Simular';
-  el.appendChild(chip);
-  el.addEventListener('click', ()=>applySim(el.dataset.sim));
-  el.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); applySim(el.dataset.sim); } });
-});
-document.querySelectorAll('details[data-sel]').forEach(d=>d.addEventListener('toggle', ()=>{ if(d.open){ selected=d.dataset.sel; run(); flash(); } }));
-
-// barra flutuante: aparece quando a calculadora sai da tela
-new IntersectionObserver(([e])=>document.getElementById('dock').classList.toggle('show', !e.isIntersecting), {threshold:0})
-  .observe(document.getElementById('resCard'));
-
-PLv = SM; AUTO = true; // começa já no menor imposto
-run();
-
-// Quiz
-const QSIM = ['pl1','pl3','rsimples','rsaude','pl4','t9','tfunc'];
-const Q = [
-  ['Pró-labore é opcional: posso tirar tudo como lucro, sem pagar INSS.', false, 'Mito. Quem trabalha na empresa precisa receber pró-labore de pelo menos um salário mínimo, com INSS de 11%. E para psicologia no Simples, um pró-labore maior ainda reduz o DAS via Fator R.'],
-  ['Com Fator R de 28% ou mais, psicólogas no Simples pagam a partir de 6%.', true, 'Verdade. Fator R ≥ 28% leva a atividade para o Anexo III (começa em 6%). Abaixo disso, Anexo V (começa em 15,5%).'],
-  ['Com a Reforma, o Simples Nacional acaba em 2027.', false, 'Mito. O Simples continua. Em 2027 a CBS só ocupa o lugar do PIS/Cofins dentro do DAS. Quem quiser pode optar pelo regime híbrido.'],
-  ['Serviços de saúde têm alíquota reduzida de CBS e IBS.', true, 'Verdade. A LC 214/2025 dá 60% de redução aos serviços de saúde listados em anexo. Use o código de serviço correto na nota.'],
-  ['Desde 2026 todo dividendo paga 10% de IR.', false, 'Mito. A retenção de 10% vale só para lucros acima de R$ 50 mil por mês, da mesma empresa para a mesma pessoa. Para a maioria dos consultórios, a distribuição segue isenta.'],
-  ['Autônoma que fatura até uns R$ 5 mil por mês pode pagar menos de 6%.', true, 'Verdade. Com o INSS simplificado (11% de 1 salário mínimo) e o IR zerado até R$ 5 mil desde 2026, a carga fica abaixo de 6%. A contrapartida é a aposentadoria de 1 salário mínimo.'],
-  ['Salário de secretária não ajuda no Fator R; só o pró-labore conta.', false, 'Mito. A folha do Fator R inclui salários de funcionários, FGTS e pró-labore. Quem tem equipe precisa de um pró-labore menor para chegar a 28%.']
-];
-let acertos = 0, respondidas = 0;
-document.getElementById('quizBox').innerHTML = Q.map((q,i)=>`<div class="q" id="q${i}"><strong>${i+1}. ${q[0]}</strong>
-  <div class="btns"><button data-i="${i}" data-v="1">✅ Verdade</button><button data-i="${i}" data-v="0">❌ Mito</button></div><div class="ans"></div></div>`).join('');
-document.querySelectorAll('.q .btns button').forEach(b=>b.onclick=()=>{
-  const i=+b.dataset.i, box=document.getElementById('q'+i); if(box.classList.contains('done')) return;
-  const ok = (b.dataset.v==='1') === Q[i][1]; box.classList.add('done'); respondidas++; if(ok) acertos++;
-  const a=box.querySelector('.ans'); a.style.background = ok?'var(--green-bg)':'var(--red-bg)';
-  a.innerHTML = (ok?'🎉 Acertou! ':'🤔 Quase. ')+Q[i][2]+` <div style="margin-top:8px"><button class="linkbtn" data-go="${QSIM[i]}">▶ Ver na calculadora</button></div>`;
-  applySim(QSIM[i], false);
-  a.querySelector('[data-go]').onclick = ()=>applySim(QSIM[i]);
-  if(respondidas===Q.length){
-    const nivel = acertos===Q.length?'🏆 Alta terapêutica: você domina o assunto!':acertos>=3?'🌿 Boa evolução: mais uma sessão com a contabilidade e está pronta.':'🛋️ Vale agendar mais umas sessões de terapia fiscal.';
-    document.getElementById('score').textContent = `Você acertou ${acertos} de ${Q.length}. ${nivel}`;
+  /** Alíquota efetiva do Simples. null = receita acima do limite do Simples. */
+  function aliquotaEfetiva(anexo, rbt12) {
+    const tabela = REGRAS.simples.anexos[anexo];
+    if (rbt12 <= 0) return tabela[0][1];
+    const faixa = tabela.find(([limite]) => rbt12 <= limite);
+    if (!faixa) return null;
+    const [, nominal, deduzir] = faixa;
+    return (rbt12 * nominal - deduzir) / rbt12;
   }
-});
+
+  /** INSS (11%, até o teto) e IR retido sobre o pró-labore. */
+  function encargosProLabore(proLabore) {
+    const inss = REGRAS.inss.socio * Math.min(proLabore, REGRAS.tetoINSS);
+    const irrf = irMensal(proLabore, Math.max(inss, REGRAS.ir.descontoSimplificado));
+    return { inss, irrf };
+  }
+
+  /** Retenção de 10% quando o lucro do mês passa de R$ 50 mil (sobre o total). */
+  const retencaoLucros = lucro => (lucro > REGRAS.lucros.limiteIsentoMensal ? lucro * REGRAS.lucros.retencao : 0);
+
+  /** Custo mensal de funcionários CLT: salário + FGTS (+ INSS patronal fora do Simples). */
+  const custoFuncionarios = (salarios, comPatronal) =>
+    salarios * (1 + REGRAS.inss.fgts + (comPatronal ? REGRAS.inss.patronal : 0));
+
+  const carga = (tributos, fat) => (fat ? tributos / fat : 0);
+
+  // ---------- formatos ----------
+  /** Autônoma no carnê-leão com INSS simplificado (11% de 1 salário mínimo). */
+  function autonoma({ fat, desp, func }) {
+    const inss = REGRAS.inss.simplificado * REGRAS.salarioMinimo;
+    const funcionarios = custoFuncionarios(func, true);
+    const ir = irMensal(fat, desp + funcionarios + inss);
+    const tributos = inss + ir, despesas = desp + funcionarios;
+    const linhas = [['Faturamento', fat], ['(−) Despesas no livro caixa', -desp]];
+    if (func) linhas.push(['(−) Funcionários (salário + 20% INSS + 8% FGTS)', -funcionarios]);
+    linhas.push(['(−) INSS simplificado (11% de 1 salário mínimo)', -inss], ['(−) IR carnê-leão', -ir]);
+    return {
+      chave: 'pf', nome: 'Autônoma · INSS simplificado', emoji: '🧍',
+      liquido: fat - despesas - tributos, tributos, despesas, inss, ir, linhas,
+      resumo: `IR ${pct(carga(ir, fat))} + INSS ${pct(carga(inss, fat))} · carga ${pct(carga(tributos, fat))}`,
+    };
+  }
+
+  /** PJ no Simples (Anexo III ou V, conforme o Fator R). `despesas` já inclui o contador. */
+  function simples({ fat, despesas, func }, proLabore, chave, nome) {
+    const pl = Math.max(REGRAS.salarioMinimo, proLabore);
+    const funcionarios = custoFuncionarios(func, false);
+    const fatorR = fat ? (pl + funcionarios) / fat : 0;
+    const anexo = fatorR >= REGRAS.simples.fatorRMinimo ? 'III' : 'V';
+    const aliquota = aliquotaEfetiva(anexo, fat * 12);
+    if (aliquota === null) return null;
+    const das = fat * aliquota;
+    const { inss, irrf } = encargosProLabore(pl);
+    const lucro = Math.max(0, fat - das - despesas - funcionarios - pl);
+    const retencao = retencaoLucros(lucro);
+    const tributos = das + inss + irrf + retencao, totalDespesas = despesas + funcionarios;
+    const linhas = [['Faturamento', fat], [`(−) DAS Anexo ${anexo} (alíquota efetiva ${pct(aliquota)})`, -das], ['(−) Despesas do consultório + contabilidade', -despesas]];
+    if (func) linhas.push(['(−) Funcionários (salário + 8% FGTS)', -funcionarios]);
+    linhas.push(['Pró-labore bruto', pl], ['(−) INSS sobre pró-labore (11%)', -inss], ['(−) IR retido no pró-labore', -irrf], ['(+) Lucro distribuído (isento)', lucro]);
+    if (retencao) linhas.push(['(−) Retenção 10% sobre lucros acima de R$ 50 mil', -retencao]);
+    return {
+      chave, nome, emoji: anexo === 'III' ? '🌿' : '🥀',
+      liquido: fat - totalDespesas - tributos, tributos, despesas: totalDespesas,
+      anexo, fatorR, proLabore: pl, aliquota, das, inss, irrf, retencao, linhas,
+      resumo: `Fator R ${pct(fatorR)} → Anexo ${anexo} · pró-labore ${brl(pl)} · DAS ${pct(aliquota)} · carga ${pct(carga(tributos, fat))}`,
+    };
+  }
+
+  /**
+   * Procura o pró-labore que deixa mais dinheiro no bolso: testa o mínimo legal,
+   * o valor exato que leva o Fator R a 28% e 201 pontos entre o mínimo e o faturamento.
+   * Em empate (diferença ≤ R$ 0,50), fica com o menor pró-labore.
+   */
+  /** Menor pró-labore (arredondado a R$ 10) que leva o Fator R a 28%. */
+  const proLaboreMinimoFatorR = (fat, func) => Math.max(REGRAS.salarioMinimo,
+    Math.ceil((REGRAS.simples.fatorRMinimo * fat - custoFuncionarios(func, false)) / 10) * 10);
+
+  function proLaboreOtimo(entrada) {
+    const { fat, func } = entrada, minimo = REGRAS.salarioMinimo;
+    const exatoFatorR = proLaboreMinimoFatorR(fat, func);
+    const candidatos = [minimo, exatoFatorR];
+    for (let i = 0; i <= 200; i++) candidatos.push(Math.round((minimo + (fat - minimo) * i / 200) / 10) * 10);
+    let melhor = null;
+    for (const pl of candidatos) {
+      const op = simples(entrada, pl, 's3', 'PJ Simples · pró-labore ótimo');
+      if (op && (!melhor || op.liquido > melhor.liquido + 0.5 || (Math.abs(op.liquido - melhor.liquido) <= 0.5 && op.proLabore < melhor.proLabore))) melhor = op;
+    }
+    return melhor;
+  }
+
+  /** Tributos sobre consumo do Lucro Presumido no ano escolhido (transição da Reforma). */
+  function tributosConsumo(fat, { ano, iss, saude }) {
+    const { cbs, ibs, reducaoSaude } = REGRAS.consumo;
+    if (ano === 2026) return [['(−) PIS + Cofins (3,65%)', REGRAS.presumido.pisCofins * fat]];
+    const fator = 1 - (saude ? reducaoSaude : 0);
+    const pesoIBS = ano >= 2033 ? 1 : ano >= 2029 ? 0.1 : 0;
+    const pesoISS = ano >= 2033 ? 0 : ano >= 2029 ? 0.9 : 1;
+    const linhas = [[`(−) CBS ${ano} (${pct(cbs * fator)}${saude ? ', com redução saúde' : ''})`, cbs * fator * fat]];
+    if (pesoIBS) linhas.push([`(−) IBS ${ano} (${pct(ibs * fator * pesoIBS)})`, ibs * fator * pesoIBS * fat]);
+    if (pesoISS) linhas.push([`(−) ISS (${numero(iss * pesoISS)}%)`, iss / 100 * pesoISS * fat]);
+    return linhas;
+  }
+
+  /** PJ no Lucro Presumido, com pró-labore de 1 salário mínimo. */
+  function presumido(entrada) {
+    const { fat, despesas, func, ano } = entrada;
+    const P = REGRAS.presumido, pl = REGRAS.salarioMinimo;
+    const funcionarios = custoFuncionarios(func, true);
+    const base = P.presuncao * fat;
+    const irpj = P.irpj * base + P.adicional * Math.max(0, base - P.limiteAdicionalMensal);
+    const csll = P.csll * base;
+    const consumo = tributosConsumo(fat, entrada);
+    const totalConsumo = consumo.reduce((soma, [, v]) => soma + v, 0);
+    const patronal = REGRAS.inss.patronal * pl;
+    const inss = REGRAS.inss.socio * pl;
+    const irrf = irMensal(pl, Math.max(inss, REGRAS.ir.descontoSimplificado));
+    const lucro = Math.max(0, fat - irpj - csll - totalConsumo - patronal - despesas - funcionarios - pl);
+    const retencao = retencaoLucros(lucro);
+    const tributos = irpj + csll + totalConsumo + patronal + inss + irrf + retencao;
+    const linhas = [['Faturamento', fat], ['(−) IRPJ (presunção 32%)', -irpj], ['(−) CSLL', -csll], ...consumo.map(([k, v]) => [k, -v]),
+      ['(−) INSS patronal 20% sobre pró-labore', -patronal], ['(−) Despesas do consultório + contabilidade', -despesas]];
+    if (func) linhas.push(['(−) Funcionários (salário + 20% INSS + 8% FGTS)', -funcionarios]);
+    linhas.push(['Pró-labore bruto (1 salário mínimo)', pl], ['(−) INSS do sócio (11%)', -inss], ['(−) IR retido no pró-labore', -irrf], ['(+) Lucro distribuído (isento)', lucro]);
+    if (retencao) linhas.push(['(−) Retenção 10% sobre lucros acima de R$ 50 mil', -retencao]);
+    return {
+      chave: 'lp', nome: `PJ Lucro Presumido · ${ano}`, emoji: '🏛️',
+      liquido: fat - despesas - funcionarios - tributos, tributos, despesas: despesas + funcionarios, linhas,
+      resumo: `Carga: ${pct(carga(tributos, fat))} do faturamento`,
+    };
+  }
+
+  /**
+   * Compara todos os formatos.
+   * entrada: { fat, desp, cont, func, iss, ano, saude, proLabore, auto }
+   * Devolve null se não houver faturamento.
+   */
+  function simular(entrada) {
+    if (!(entrada.fat > 0)) return null;
+    const e = { ...entrada, despesas: entrada.desp + entrada.cont };
+    const otimo = proLaboreOtimo(e);
+    let proLabore = entrada.auto && otimo ? otimo.proLabore : entrada.proLabore;
+    proLabore = Math.max(REGRAS.salarioMinimo, proLabore);
+    const manual = !entrada.auto && otimo && Math.abs(proLabore - otimo.proLabore) > 5
+      ? simples(e, proLabore, 'sv', 'PJ Simples · seu pró-labore') : null;
+    const opcoes = [autonoma(e), otimo, manual, presumido(e)].filter(Boolean);
+    const melhor = opcoes.reduce((a, b) => (b.liquido > a.liquido ? b : a));
+    const pior = opcoes.reduce((a, b) => (b.liquido < a.liquido ? b : a));
+    return { entrada: e, opcoes, melhor, pior, otimo, manual, proLabore, carga: carga(melhor.tributos, e.fat),
+      fatorR: (proLabore + custoFuncionarios(e.func, false)) / e.fat };
+  }
+
+  /** Mensagem principal do “coach”. tom: verde, amarelo ou vermelho. */
+  function diagnostico({ melhor, otimo, manual, carga: cargaMelhor }) {
+    if (manual && manual.liquido < otimo.liquido - 0.5) {
+      const ganho = brl(otimo.liquido - manual.liquido);
+      return manual.anexo === 'V'
+        ? { emoji: '😰', tom: 'vermelho', html: `<strong>Sinal de ansiedade fiscal!</strong> Com pró-labore de ${brl(manual.proLabore)} o Fator R fica em ${pct(manual.fatorR)} e o DAS vai para ${pct(manual.aliquota)} (Anexo V). Com ${brl(otimo.proLabore)} você volta ao Anexo III e ganha <strong>${ganho} a mais por mês</strong>.` }
+        : { emoji: '🙂', tom: 'amarelo', html: `Seu pró-labore está acima do necessário. Com ${brl(otimo.proLabore)} o Fator R continua em 28% e sobram <strong>${ganho} a mais por mês</strong> (menos INSS e IR). Um pró-labore maior só se justifica se você quiser aumentar a aposentadoria.` };
+    }
+    if (cargaMelhor <= REGRAS.metaCarga + 0.0005)
+      return { emoji: '🏆', tom: 'verde', html: `<strong>Melhor formato: ${melhor.nome}.</strong> A carga total fica em ${pct(cargaMelhor)}, dentro dos 6%.` };
+    return { emoji: '😌', tom: 'verde', html: `<strong>Melhor formato: ${melhor.nome}.</strong> É o menor imposto possível com seus números: ${pct(cargaMelhor)}.` };
+  }
+
+  /** Passos do plano para chegar perto de 6%: lista de [ícone, html]. */
+  function planoDeAcao({ entrada: e, opcoes, melhor, otimo }) {
+    const P = [], fat = e.fat;
+    const pf = opcoes.find(o => o.chave === 'pf');
+    if (melhor.chave === 'pf') {
+      P.push(['✅', `Continue como autônoma com o <strong>INSS simplificado</strong> (11% de 1 salário mínimo = ${brl(melhor.inss)}). Com o livro caixa, o IR fica em ${brl(melhor.ir)}.`]);
+      if (otimo) P.push(['📈', `Se o faturamento crescer, a PJ no Simples entra em cena: hoje ela deixaria ${brl(otimo.liquido)} (carga de ${pct(carga(otimo.tributos, fat))}).`]);
+    }
+    if (otimo && melhor.chave !== 'pf') {
+      const folha = e.func ? ` (seus funcionários já cobrem ${pct(custoFuncionarios(e.func, false) / fat)} do Fator R)` : '';
+      const minimoFatorR = proLaboreMinimoFatorR(fat, e.func);
+      let textoPL;
+      if (otimo.anexo !== 'III') textoPL = 'Neste faturamento, compensa mais ficar no Anexo V com pró-labore mínimo do que pagar IR alto no pró-labore.';
+      else if (otimo.proLabore > minimoFatorR + 10) textoPL = `Pró-labore ótimo: <strong>${brl(otimo.proLabore)}</strong>${folha}. Fica acima do mínimo do Fator R (${brl(minimoFatorR)}) para o lucro distribuído não passar de R$ 50 mil no mês e escapar da retenção de 10%.`;
+      else textoPL = `Pró-labore ótimo: <strong>${brl(otimo.proLabore)}</strong>${folha}. É o mínimo para o Fator R ficar em 28% e o DAS ficar no Anexo III (${pct(otimo.aliquota)}).`;
+      P.push([otimo.anexo === 'III' ? '✅' : '⚠️', textoPL]);
+      if (fat * 12 > REGRAS.simples.limitePrimeiraFaixa) P.push(['📊', `Acima de R$ 15 mil por mês (R$ 180 mil no ano) o Simples sai da 1ª faixa: a alíquota efetiva do DAS passa de 6% para ${pct(otimo.aliquota)}. É a regra progressiva do Simples. Abrir várias empresas para ficar na 1ª faixa é planejamento abusivo.`]);
+      else P.push(['✅', 'Seu faturamento está na 1ª faixa do Simples: o DAS fica nos 6% mínimos do Anexo III.']);
+      const partes = [];
+      const dasExcedente = otimo.das - REGRAS.metaCarga * fat;
+      if (dasExcedente > 1) partes.push(`DAS acima de 6%: ${brl(dasExcedente)}`);
+      partes.push(`INSS do pró-labore: ${brl(otimo.inss)} (vira aposentadoria)`);
+      partes.push(otimo.irrf > 1 ? `IR do pró-labore: ${brl(otimo.irrf)}` : 'IR do pró-labore: zero (até R$ 5 mil)');
+      if (otimo.retencao) partes.push(`retenção sobre lucros: ${brl(otimo.retencao)}`);
+      P.push(['🔎', `No Simples, o que passa dos 6% é: ${partes.join(' · ')}.`]);
+      if (!e.func) P.push(['🧑‍💼', 'Vai contratar secretária ou recepcionista? O salário dela entra no Fator R e permite baixar o seu pró-labore. Preencha o campo de funcionários para testar.']);
+      if (otimo.retencao) P.push(['💸', `O lucro passou de R$ 50 mil no mês e teve retenção de ${brl(otimo.retencao)}. Distribuir em meses diferentes, abaixo de R$ 50 mil cada, evita a retenção.`]);
+    }
+    if (pf && melhor.chave !== 'pf' && fat <= 6000) P.push(['🧍', `Comparação: como autônoma com INSS simplificado você ficaria com ${brl(pf.liquido)} (carga de ${pct(carga(pf.tributos, fat))}).`]);
+    if (otimo && melhor.chave === 'pf' && otimo.tributos < melhor.tributos - 1) P.push(['🧾', `A PJ teria imposto um pouco menor (${pct(carga(otimo.tributos, fat))}), mas o contador de ${brl(e.cont)} anula a diferença. A autônoma deixa mais no bolso.`]);
+    if (!otimo) P.push(['🚫', 'Acima de R$ 4,8 milhões por ano (R$ 400 mil por mês) não é possível ficar no Simples Nacional, por isso ele não aparece na comparação.']);
+    if (melhor.chave === 'lp') P.push(['🏛️', `No ano ${e.ano}, o Lucro Presumido sai mais barato. Confira com a contabilidade: ele exige mais obrigações acessórias.`]);
+    return P;
+  }
+
+  const Calc = { REGRAS, brl, pct, numero, escapar, lerNumero, mascararNumero, irMensal, aliquotaEfetiva,
+    autonoma, simples, proLaboreMinimoFatorR, proLaboreOtimo, tributosConsumo, presumido, simular, diagnostico, planoDeAcao };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Calc;
+  raiz.Calc = Calc;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+/* Interface: lê os campos, chama o motor e desenha o resultado. */
+(function () {
+  'use strict';
+  const { REGRAS, brl, pct, numero, escapar, lerNumero, mascararNumero } = Calc;
+  const $ = id => document.getElementById(id);
+  const semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CAMPOS = ['fat', 'desp', 'cont', 'iss', 'func'];
+  const TONS = { verde: 'var(--green-bg)', amarelo: 'var(--amber-bg)', vermelho: 'var(--red-bg)' };
+  const ESCALA_PONTEIRO = 0.6; // o medidor vai de 0% a 60% de Fator R
+
+  /** Estado único da interface. */
+  const estado = {
+    ano: 2027,
+    proLabore: REGRAS.salarioMinimo,
+    auto: true,          // true = a calculadora escolhe o pró-labore de menor imposto
+    selecionado: null,   // chave do formato aberto no detalhe (null = melhor)
+    cenario: null,       // { titulo, copia } quando um “▶ Simular” está ativo
+  };
+
+  const lerCampo = id => lerNumero($(id).value);
+  const lerEntrada = () => ({
+    fat: lerCampo('fat'), desp: lerCampo('desp'), cont: lerCampo('cont'), func: lerCampo('func'), iss: lerCampo('iss'),
+    ano: estado.ano, saude: $('saude').checked, proLabore: estado.proLabore, auto: estado.auto,
+  });
+
+  // ---------- desenho ----------
+  function render() {
+    const r = Calc.simular(lerEntrada());
+    if (!r) {
+      $('bars').innerHTML = '<p>Informe o faturamento para começar.</p>';
+      ['detail', 'plano', 'coach'].forEach(id => { $(id).innerHTML = ''; });
+      $('bestNet').textContent = '—'; $('bestName').textContent = ''; $('bestSave').textContent = '';
+      return;
+    }
+    estado.proLabore = r.proLabore;
+    if (!r.opcoes.some(o => o.chave === estado.selecionado)) estado.selecionado = r.melhor.chave;
+    renderProLabore(r);
+    renderMelhor(r);
+    renderOpcoes(r);
+    renderDetalhe(r);
+    renderCoach(r);
+    renderDock(r);
+    document.querySelectorAll('#anoSeg button').forEach(b => {
+      const ativo = +b.dataset.ano === estado.ano;
+      b.classList.toggle('on', ativo); b.setAttribute('aria-pressed', ativo);
+    });
+  }
+
+  function renderProLabore(r) {
+    const slider = $('pl'), campo = $('plIn');
+    slider.min = REGRAS.salarioMinimo;
+    slider.max = Math.max(REGRAS.salarioMinimo * 2, Math.round(r.entrada.fat * 0.6), r.proLabore);
+    slider.value = r.proLabore;
+    slider.setAttribute('aria-valuetext', `${brl(r.proLabore)}, Fator R ${pct(r.fatorR)}`);
+    if (document.activeElement !== campo) campo.value = numero(r.proLabore);
+    $('plPct').textContent = `Fator R ${pct(r.fatorR)}`;
+    const tag = $('autoTag');
+    tag.className = 'auto ' + (estado.auto ? 'b-green' : 'b-amber');
+    tag.textContent = estado.auto ? '🎯 automático: menor imposto' : '✋ valor seu (manual)';
+    $('needle').style.left = `calc(${Math.min(100, r.fatorR / ESCALA_PONTEIRO * 100)}% - 2px)`;
+  }
+
+  function renderMelhor({ melhor, pior, carga, entrada }) {
+    $('bestNet').textContent = `${brl(melhor.liquido)} /mês`;
+    $('bestName').innerHTML = `${melhor.emoji} <strong>${melhor.nome}</strong> · imposto: ${pct(carga)}`;
+    $('bestSave').textContent = `+ ${brl((melhor.liquido - pior.liquido) * 12)} por ano vs. o pior caminho`;
+  }
+
+  function renderOpcoes({ opcoes, melhor, entrada }) {
+    const focada = document.activeElement?.closest?.('.bar')?.dataset.k;
+    const fat = entrada.fat;
+    $('bars').innerHTML = opcoes.map(o => {
+      const sel = o.chave === estado.selecionado, top = o.chave === melhor.chave;
+      return `<div class="bar${sel ? ' sel' : ''}${top ? ' best' : ''}" data-k="${o.chave}" role="button" tabindex="0" aria-pressed="${sel}">
+        <div class="bar-top"><span class="bar-name">${o.emoji} ${o.nome} ${top ? '<span class="badge b-green" style="padding:2px 8px;font-size:12px">✅ melhor formato</span>' : ''}</span><span class="bar-val">${brl(o.liquido)}</span></div>
+        <div class="track" aria-hidden="true"><i class="t-net" style="width:${Math.max(0, o.liquido) / fat * 100}%"></i><i class="t-tax" style="width:${o.tributos / fat * 100}%"></i><i class="t-exp" style="width:${o.despesas / fat * 100}%"></i></div>
+        <div class="bar-meta">${o.resumo}</div></div>`;
+    }).join('');
+    if (focada) $('bars').querySelector(`[data-k="${focada}"]`)?.focus();
+  }
+
+  function renderDetalhe({ opcoes, entrada }) {
+    const s = opcoes.find(o => o.chave === estado.selecionado);
+    $('detail').innerHTML = `<h3>${s.emoji} A conta de “${s.nome}”</h3><table>${s.linhas.map(([k, v]) => `<tr><td>${k}</td><td>${brl(v)}</td></tr>`).join('')}
+      <tr class="total"><td>No seu bolso</td><td>${brl(s.liquido)}</td></tr><tr><td>Total de impostos e INSS</td><td>${brl(s.tributos)} (${pct(s.tributos / entrada.fat)})</td></tr></table>`;
+  }
+
+  function renderCoach(r) {
+    const d = Calc.diagnostico(r), c = $('coach');
+    c.style.background = TONS[d.tom];
+    c.innerHTML = `<span class="emo" aria-hidden="true">${d.emoji}</span><p>${d.html}</p>`;
+    $('plano').innerHTML = '<h3>🧭 Plano para chegar perto de 6%</h3>' +
+      Calc.planoDeAcao(r).map(([icone, texto]) => `<li><span class="ok" aria-hidden="true">${icone}</span><span>${texto}</span></li>`).join('');
+  }
+
+  function renderDock({ melhor, carga }) {
+    const prefixo = estado.cenario ? `${escapar(estado.cenario.titulo)} → ` : '';
+    $('dockTxt').innerHTML = `${prefixo}${melhor.emoji} Melhor formato: ${melhor.nome} · <strong>${pct(carga)} · ${brl(melhor.liquido)}/mês</strong>`;
+  }
+
+  function destacar() {
+    if (semAnimacao) return;
+    ['resCard', 'dock'].forEach(id => { const e = $(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
+  }
+
+  // ---------- cenários “▶ Simular” ----------
+  const SIMS = {
+    intro: { t: '👩‍⚕️ Exemplo de consultório', fat: 15000, desp: 2500, cont: 400, iss: 2, func: 0, pl: 'ideal', ano: 2027, saude: true, sel: 'best', m: 'Consultório com R$ 15 mil por mês, já no menor imposto possível: DAS de 6% no Anexo III.' },
+    comp: { t: '🧮 Todos os caminhos', pl: 'ideal', sel: 'best', m: 'Autônoma, Simples com pró-labore ótimo e Lucro Presumido, lado a lado. O selo “melhor formato” marca o vencedor.' },
+    pl1: { t: '💼 Pró-labore mínimo', pl: 'min', sel: 'sv', m: 'O piso é 1 salário mínimo (R$ 1.621). Na conta abaixo aparecem os 11% de INSS descontados de você.' },
+    pl2: { t: '💼 Quanto custa o pró-labore', pl: 'ideal', sel: 'sv', m: 'Veja as linhas de INSS (11%) e IR retido. Desde 2026, pró-labore de até R$ 5 mil não paga IR.' },
+    pl3: { t: '🎯 Fator R em 28%', pl: 'ideal', sel: 's3', m: 'A calculadora pôs o pró-labore no mínimo que mantém o Fator R em 28%: Anexo III, a partir de 6%. Arraste para baixo e veja a alíquota saltar.' },
+    pl4: { t: '💸 Lucro perto de R$ 50 mil', fat: 100000, pl: 'ideal', sel: 's3', m: 'Com R$ 100 mil por mês, a calculadora sobe o pró-labore até o lucro distribuído ficar abaixo de R$ 50 mil, sem a retenção de 10%. Arraste o pró-labore para baixo e veja a retenção aparecer.' },
+    ex15: { t: '🪞 Exemplo de R$ 15 mil', fat: 15000, desp: 2500, cont: 400, pl: 'min', sel: 'sv', m: 'Com 1 salário mínimo de pró-labore você está no Anexo V. Toque em “🎯 Voltar ao menor imposto possível” e veja a economia.' },
+    y2026: { t: '📅 2026, o ano de teste', ano: 2026, sel: 'lp', m: 'O Lucro Presumido ainda paga PIS e Cofins (3,65%) e ISS cheio. No Simples nada muda.' },
+    y2027: { t: '📅 2027: chega a CBS', ano: 2027, sel: 'lp', m: 'PIS e Cofins acabam e entra a CBS. Veja a nova linha na conta do Lucro Presumido.' },
+    y2029: { t: '📅 2029: começa a troca do ISS', ano: 2029, sel: 'lp', m: 'O ISS cai para 90% e o IBS entra com 10% do peso. Compare com 2027 no seletor de ano.' },
+    y2033: { t: '📅 2033: sistema novo completo', ano: 2033, sel: 'lp', m: 'ISS extinto, CBS e IBS cheios. Para saúde, a redução de 60% faz muita diferença aqui.' },
+    rsaude: { t: '🏥 Redução da saúde', saude: true, ano: 2033, sel: 'lp', m: 'Desmarque a caixa “redução de 60% da saúde” para ver quanto ela economiza.' },
+    rsimples: { t: '🧾 O Simples continua', ano: 2027, pl: 'ideal', sel: 's3', m: 'Em 2027 a CBS entra no lugar do PIS/Cofins dentro do DAS, e a carga total segue a mesma.' },
+    rempresas: { t: '🏢 Atendendo empresas', ano: 2033, sel: 'lp', m: 'Clientes empresas aproveitam crédito da CBS/IBS que você destaca na nota. Fora do Simples, o crédito é cheio — pode valer comparar com o regime híbrido.' },
+    t1: { t: '🏢 Hora de abrir a PJ?', fat: 8000, desp: 1000, pl: 'ideal', sel: 'best', m: 'Com R$ 8 mil por mês, compare a autônoma com a PJ já pagando o contador. Baixe o faturamento para achar o seu ponto de virada.' },
+    t2: { t: '⚖️ Pró-labore em 28%', pl: 'ideal', sel: 's3', m: 'Folha em 28% do faturamento: Anexo III garantido, com o menor pró-labore possível.' },
+    t3: { t: '📆 O faturamento subiu', fat: 22000, pl: 4200, sel: 'sv', m: 'O faturamento foi de R$ 15 mil para R$ 22 mil e o pró-labore ficou em R$ 4.200. O Fator R caiu para 19% e você voltou ao Anexo V.' },
+    t4: { t: '💸 Lucro isento', fat: 100000, pl: 'ideal', sel: 's3', m: 'Até R$ 50 mil por mês o lucro sai sem IR. Acima disso há retenção de 10% sobre o total, então a calculadora ajusta o pró-labore para ficar abaixo do limite.' },
+    t5: { t: '📒 Livro caixa', desp: 4000, sel: 'pf', m: 'R$ 4.000 de despesas no livro caixa reduzem a base do carnê-leão. Mude as despesas e veja o IR mudar.' },
+    t6: { t: '🏥 Código de saúde na nota', saude: true, ano: 2033, sel: 'lp', m: 'Com o código de saúde, CBS e IBS caem 60%. Desmarque a caixa para ver o custo de errar o código.' },
+    t7: { t: '🧑‍🤝‍🧑 Faturamento maior, uma empresa só', fat: 30000, pl: 'ideal', sel: 's3', m: 'Com R$ 30 mil por mês você sai da 1ª faixa, mas a alíquota efetiva sobe devagar. Duas PJs dobrariam o contador e trariam risco de autuação.' },
+    t8: { t: '🗓️ Revisão anual', ano: 2033, sel: 'lp', m: 'A mesma clínica em 2033. Troque o ano no seletor para ver como a melhor opção pode mudar.' },
+    t9: { t: '🪙 INSS simplificado', fat: 4500, desp: 800, func: 0, pl: 'ideal', sel: 'pf', m: 'Com R$ 4.500 por mês, a autônoma com INSS de 11% sobre o mínimo e IR zerado fica abaixo dos 6%.' },
+    tfunc: { t: '🧑‍💼 Funcionária no Fator R', func: 2000, pl: 'ideal', sel: 's3', m: 'Uma recepcionista de R$ 2.000 entra na folha: o pró-labore necessário para 28% cai na mesma medida.' },
+  };
+
+  const copiarEstado = () => ({ campos: CAMPOS.map(id => $(id).value), proLabore: estado.proLabore, auto: estado.auto,
+    ano: estado.ano, saude: $('saude').checked, selecionado: estado.selecionado });
+  function restaurar(c) {
+    CAMPOS.forEach((id, i) => { $(id).value = c.campos[i]; });
+    Object.assign(estado, { proLabore: c.proLabore, auto: c.auto, ano: c.ano, selecionado: c.selecionado });
+    $('saude').checked = c.saude;
+  }
+  function encerrarCenario() { estado.cenario = null; $('cena').hidden = true; }
+
+  /** Carrega um cenário sobre os números da pessoa (sem acumular com o cenário anterior). */
+  function simular(chave, rolar = true) {
+    const S = SIMS[chave];
+    if (!S) return;
+    const copia = estado.cenario ? estado.cenario.copia : copiarEstado();
+    if (estado.cenario) restaurar(copia);
+    CAMPOS.forEach(id => { if (S[id] !== undefined) $(id).value = numero(S[id]); });
+    if (S.ano) estado.ano = S.ano;
+    if (S.saude !== undefined) $('saude').checked = S.saude;
+    if (S.pl === 'min') Object.assign(estado, { proLabore: REGRAS.salarioMinimo, auto: false });
+    else if (S.pl === 'ideal') estado.auto = true;
+    else if (typeof S.pl === 'number') Object.assign(estado, { proLabore: S.pl, auto: false });
+    estado.selecionado = S.sel === 'best' ? null : (S.sel || estado.selecionado);
+    estado.cenario = { titulo: S.t, copia };
+    $('cenaT').textContent = S.t;
+    $('cenaM').textContent = S.m;
+    $('cena').hidden = false;
+    render(); destacar();
+    if (rolar) $('resCard').scrollIntoView({ behavior: semAnimacao ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  // ---------- eventos ----------
+  /** Qualquer edição feita à mão transforma o cenário nos números da pessoa. */
+  const editouAMao = () => encerrarCenario();
+
+  CAMPOS.forEach(id => {
+    const el = $(id);
+    el.addEventListener('input', () => {
+      const m = mascararNumero(el.value, el.selectionStart, id !== 'iss');
+      el.value = m.texto;
+      try { el.setSelectionRange(m.cursor, m.cursor); } catch (_) { /* campo sem seleção */ }
+      editouAMao(); render();
+    });
+    el.addEventListener('blur', () => { el.value = numero(lerCampo(id)); });
+  });
+
+  const campoPL = $('plIn');
+  campoPL.addEventListener('input', () => {
+    const m = mascararNumero(campoPL.value, campoPL.selectionStart, true);
+    campoPL.value = m.texto;
+    try { campoPL.setSelectionRange(m.cursor, m.cursor); } catch (_) { /* idem */ }
+    Object.assign(estado, { proLabore: lerNumero(m.texto), auto: false, selecionado: 'sv' });
+    editouAMao(); render();
+  });
+  campoPL.addEventListener('blur', () => { estado.proLabore = Math.max(REGRAS.salarioMinimo, lerNumero(campoPL.value)); campoPL.value = numero(estado.proLabore); render(); });
+  $('pl').addEventListener('input', e => { Object.assign(estado, { proLabore: +e.target.value, auto: false, selecionado: 'sv' }); editouAMao(); render(); });
+  $('otimo').addEventListener('click', () => { Object.assign(estado, { auto: true, selecionado: null }); editouAMao(); render(); destacar(); });
+  $('anoSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-ano]'); if (!b) return;
+    Object.assign(estado, { ano: +b.dataset.ano, selecionado: 'lp' }); editouAMao(); render(); destacar();
+  });
+  $('saude').addEventListener('change', () => { estado.selecionado = 'lp'; editouAMao(); render(); destacar(); });
+
+  // um único ouvinte para as barras (elas são redesenhadas a cada cálculo)
+  const escolherBarra = e => { const b = e.target.closest('.bar'); if (b) { estado.selecionado = b.dataset.k; render(); } };
+  $('bars').addEventListener('click', escolherBarra);
+  $('bars').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolherBarra(e); } });
+
+  $('voltar').addEventListener('click', () => {
+    if (estado.cenario) restaurar(estado.cenario.copia);
+    encerrarCenario(); render(); destacar();
+  });
+
+  document.querySelectorAll('[data-sim]').forEach(el => {
+    el.tabIndex = 0; el.setAttribute('role', 'button');
+    const chip = document.createElement('span'); chip.className = 'simchip'; chip.textContent = '▶ Simular';
+    el.appendChild(chip);
+    el.addEventListener('click', () => simular(el.dataset.sim));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); simular(el.dataset.sim); } });
+  });
+  document.querySelectorAll('details[data-sel]').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open) { estado.selecionado = d.dataset.sel; render(); destacar(); }
+  }));
+
+  // barra flutuante: aparece quando o resultado sai da tela
+  if ('IntersectionObserver' in window)
+    new IntersectionObserver(([e]) => $('dock').classList.toggle('show', !e.isIntersecting)).observe($('resCard'));
+
+  // medidor do Fator R: a marca de 28% é fixa, então é posicionada uma vez só
+  const marca = REGRAS.simples.fatorRMinimo / ESCALA_PONTEIRO * 100;
+  document.querySelector('.meter').style.background = `linear-gradient(90deg,var(--red-bg) 0 ${marca}%,var(--green-bg) ${marca}% 100%)`;
+  document.querySelector('.meter .mark').style.left = `${marca}%`;
+
+  render();
+
+  // ---------- quiz ----------
+  const QUIZ = [
+    { p: 'Pró-labore é opcional: posso tirar tudo como lucro, sem pagar INSS.', v: false, sim: 'pl1', r: 'Mito. Quem trabalha na empresa precisa receber pró-labore de pelo menos um salário mínimo, com INSS de 11%. E para psicologia no Simples, um pró-labore maior ainda reduz o DAS via Fator R.' },
+    { p: 'Com Fator R de 28% ou mais, psicólogas no Simples pagam a partir de 6%.', v: true, sim: 'pl3', r: 'Verdade. Fator R ≥ 28% leva a atividade para o Anexo III (começa em 6%). Abaixo disso, Anexo V (começa em 15,5%).' },
+    { p: 'Com a Reforma, o Simples Nacional acaba em 2027.', v: false, sim: 'rsimples', r: 'Mito. O Simples continua. Em 2027 a CBS só ocupa o lugar do PIS/Cofins dentro do DAS. Quem quiser pode optar pelo regime híbrido.' },
+    { p: 'Serviços de saúde têm alíquota reduzida de CBS e IBS.', v: true, sim: 'rsaude', r: 'Verdade. A LC 214/2025 dá 60% de redução aos serviços de saúde listados em anexo. Use o código de serviço correto na nota.' },
+    { p: 'Desde 2026 todo dividendo paga 10% de IR.', v: false, sim: 'pl4', r: 'Mito. A retenção de 10% vale só para lucros acima de R$ 50 mil por mês, da mesma empresa para a mesma pessoa. Para a maioria dos consultórios, a distribuição segue isenta.' },
+    { p: 'Autônoma que fatura até uns R$ 5 mil por mês pode pagar menos de 6%.', v: true, sim: 't9', r: 'Verdade. Com o INSS simplificado (11% de 1 salário mínimo) e o IR zerado até R$ 5 mil desde 2026, a carga fica abaixo de 6%. A contrapartida é a aposentadoria de 1 salário mínimo.' },
+    { p: 'Salário de secretária não ajuda no Fator R; só o pró-labore conta.', v: false, sim: 'tfunc', r: 'Mito. A folha do Fator R inclui salários de funcionários, FGTS e pró-labore. Quem tem equipe precisa de um pró-labore menor para chegar a 28%.' },
+  ];
+  let acertos = 0, respondidas = 0;
+  $('quizBox').innerHTML = QUIZ.map((q, i) => `<div class="q" id="q${i}"><strong>${i + 1}. ${q.p}</strong>
+    <div class="btns"><button type="button" data-i="${i}" data-v="1">✅ Verdade</button><button type="button" data-i="${i}" data-v="0">❌ Mito</button></div><div class="ans" aria-live="polite"></div></div>`).join('');
+  $('quizBox').addEventListener('click', e => {
+    const irPara = e.target.closest('[data-go]');
+    if (irPara) { simular(irPara.dataset.go); return; }
+    const b = e.target.closest('.btns button'); if (!b) return;
+    const i = +b.dataset.i, q = QUIZ[i], box = $('q' + i);
+    if (box.classList.contains('done')) return;
+    box.classList.add('done');
+    box.querySelectorAll('.btns button').forEach(x => { x.disabled = true; });
+    const ok = (b.dataset.v === '1') === q.v;
+    respondidas++; if (ok) acertos++;
+    const a = box.querySelector('.ans');
+    a.style.background = ok ? 'var(--green-bg)' : 'var(--red-bg)';
+    a.innerHTML = `${ok ? '🎉 Acertou! ' : '🤔 Quase. '}${q.r} <div style="margin-top:8px"><button type="button" class="linkbtn" data-go="${q.sim}">▶ Ver na calculadora</button></div>`;
+    simular(q.sim, false);
+    if (respondidas === QUIZ.length) {
+      const nivel = acertos === QUIZ.length ? '🏆 Alta terapêutica: você domina o assunto!'
+        : acertos >= 3 ? '🌿 Boa evolução: mais uma sessão com a contabilidade e está pronta.'
+        : '🛋️ Vale agendar mais umas sessões de terapia fiscal.';
+      $('score').textContent = `Você acertou ${acertos} de ${QUIZ.length}. ${nivel}`;
+    }
+  });
+})();
 </script>
 </body></html>
