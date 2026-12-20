@@ -100,6 +100,29 @@ details ul{padding-left:18px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;background:#fff;padding:3px}
 .seg button{border:0;background:transparent;font:600 13px var(--body);padding:6px 12px;border-radius:99px;cursor:pointer;color:var(--muted)}
 .seg button.on{background:var(--ink);color:var(--paper)}
+section,#resCard{scroll-margin-top:60px}
+[data-sim]{cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+[data-sim]:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(11,11,12,.08)}
+[data-sim]:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.simchip{display:inline-flex;align-items:center;gap:4px;font:600 12px var(--body);color:var(--violet);background:var(--violet-bg);border-radius:99px;padding:3px 10px;margin-top:10px;width:max-content}
+.pill[data-sim] .simchip,.pl-steps .simchip{margin:0 0 0 6px;padding:1px 8px}
+.pl-steps li[data-sim]{border-radius:12px;padding:6px 8px 6px 54px;margin-left:-8px}
+.pl-steps li[data-sim]::before{left:8px;top:6px}
+.pl-steps li[data-sim]:hover{background:#fff}
+.tl[data-sim]:hover{border-color:var(--ink)}
+.cena{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--violet-bg);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:14px}
+.cena[hidden]{display:none}
+.cena button,.linkbtn{font:600 13px var(--body);border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.flash{animation:flash .9s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(91,75,196,.55)}100%{box-shadow:0 0 0 14px rgba(91,75,196,0)}}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px;cursor:pointer;font-weight:500}
+.check input{accent-color:var(--violet);width:18px;height:18px;margin-top:2px}
+#dock{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);z-index:20;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--paper);border-radius:99px;padding:10px 10px 10px 18px;font-size:14px;transition:transform .3s;max-width:calc(100% - 24px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#dock.show{transform:translate(-50%,0)}
+#dock strong{color:#fff;font-family:var(--mono)}
+#dock a{background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;border-radius:99px;padding:7px 14px;white-space:nowrap}
+#dock .dtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head><body>
 
@@ -108,9 +131,9 @@ details ul{padding-left:18px}
   <h1>Terapia Fiscal 🛋️🧠</h1>
   <p class="lead">Uma sessão para tratar a sua relação com o Leão. Coloque seus números, veja quanto fica no seu bolso em cada formato e aprenda a usar o <strong>pró-labore</strong> para pagar o mínimo de imposto — dentro da lei.</p>
   <div class="pills">
-    <span class="pill">👩‍⚕️ Feita para psicólogas e psicólogos</span>
-    <span class="pill">🧮 Autônomo × Simples × Presumido</span>
-    <span class="pill">📅 Regras de transição de 2027</span>
+    <span class="pill" data-sim="intro">👩‍⚕️ Feita para psicólogas e psicólogos</span>
+    <span class="pill" data-sim="comp">🧮 Autônomo × Simples × Presumido</span>
+    <span class="pill" data-sim="y2027">📅 Regras de transição de 2027</span>
   </div>
 </header>
 
@@ -133,35 +156,44 @@ details ul{padding-left:18px}
       <div class="field">
         <label for="fat">Faturamento mensal com atendimentos</label>
         <div class="hint">Soma do que você recebe de pacientes e convênios.</div>
-        <div class="money"><span>R$</span><input id="fat" inputmode="decimal" value="15.000"></div>
+        <div class="money"><span>R$</span><input id="fat" inputmode="decimal" autocomplete="off" value="15.000"></div>
       </div>
       <div class="field">
         <label for="desp">Despesas do consultório</label>
         <div class="hint">Aluguel de sala, supervisão, internet, sistema de agenda, materiais.</div>
-        <div class="money"><span>R$</span><input id="desp" inputmode="decimal" value="2.500"></div>
+        <div class="money"><span>R$</span><input id="desp" inputmode="decimal" autocomplete="off" value="2.500"></div>
       </div>
       <div class="field">
         <label for="cont">Contabilidade (só para PJ)</label>
         <div class="hint">Mensalidade do contador. Autônoma não tem esse custo, então ele entra na comparação.</div>
-        <div class="money"><span>R$</span><input id="cont" inputmode="decimal" value="400"></div>
+        <div class="money"><span>R$</span><input id="cont" inputmode="decimal" autocomplete="off" value="400"></div>
       </div>
       <div class="field">
         <label for="iss">ISS do seu município (%)</label>
         <div class="hint">Só entra no Lucro Presumido; no Simples já está dentro do DAS. Normalmente entre 2% e 5%.</div>
-        <div class="money"><span>%</span><input id="iss" inputmode="decimal" value="2"></div>
+        <div class="money"><span>%</span><input id="iss" inputmode="decimal" autocomplete="off" value="2"></div>
+      </div>
+      <div class="field">
+        <label>Ano da simulação</label>
+        <div class="hint">Muda o imposto sobre consumo do Lucro Presumido conforme a transição. No Simples, a carga do DAS se mantém.</div>
+        <div class="seg" id="anoSeg" role="group" aria-label="Ano da simulação">
+          <button data-ano="2026">2026</button><button data-ano="2027" class="on">2027</button><button data-ano="2029">2029</button><button data-ano="2033">2033</button>
+        </div>
+        <label class="check"><input type="checkbox" id="saude" checked> Meus atendimentos têm a redução de 60% da saúde na CBS/IBS</label>
       </div>
       <div class="field" style="margin-bottom:0">
         <label for="pl">Pró-labore no Simples</label>
-        <div class="hint">O “salário” que a empresa paga a você. Arraste e veja o Fator R mudar.</div>
-        <input type="range" id="pl" min="0" max="100" step="1" value="28">
-        <div class="rangeval"><span id="plVal">R$ 0</span><span id="plPct">0% do faturamento</span></div>
+        <div class="hint">O “salário” que a empresa paga a você. Digite ou arraste e veja o Fator R mudar.</div>
+        <div class="row2"><div class="money" style="flex:1;min-width:160px"><span>R$</span><input id="plIn" inputmode="decimal" autocomplete="off" aria-label="Valor do pró-labore"></div><span class="badge b-violet" id="plPct">0% do faturamento</span></div>
+        <input type="range" id="pl" min="0" max="100" step="10" value="28" aria-label="Pró-labore">
         <div class="meter" aria-hidden="true"><span class="mark">28%</span><span class="needle" id="needle"></span></div>
         <div class="rangeval"><span>Anexo V (caro)</span><span>Anexo III (barato)</span></div>
         <button id="otimo" class="badge b-violet" style="border:0;cursor:pointer;margin-top:14px;font-size:14px;padding:8px 14px">✨ Ajustar para o pró-labore ideal</button>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="resCard">
+      <div class="cena" id="cena" hidden><div><strong id="cenaT"></strong><div id="cenaM" style="margin-top:3px"></div></div><button id="voltar">↩ Voltar aos meus números</button></div>
       <div class="result-head">
         <div>
           <div class="eyebrow" style="margin-bottom:8px">Melhor caminho para você</div>
@@ -185,13 +217,13 @@ details ul{padding-left:18px}
   <div class="grid2">
     <div class="card">
       <ol class="pl-steps">
-        <li><strong>O que é.</strong> A remuneração mensal que a clínica (sua PJ) paga a você, sócia ou sócio, pelo trabalho. É obrigatória para quem trabalha na empresa e nunca pode ser menor que um salário mínimo.</li>
-        <li><strong>O que custa.</strong> Sobre o pró-labore incidem 11% de INSS (descontados de você, até o teto) e Imposto de Renda pela tabela progressiva. No Simples, a parte patronal do INSS já está dentro do DAS.</li>
-        <li><strong>O truque do Fator R.</strong> Fator R = folha dos últimos 12 meses ÷ faturamento dos últimos 12 meses. Se der <strong>28% ou mais</strong>, você vai para o <strong>Anexo III</strong> (a partir de 6%). Abaixo disso, cai no <strong>Anexo V</strong> (a partir de 15,5%).</li>
-        <li><strong>O resto vira lucro.</strong> O que sobra depois do DAS, das despesas e do pró-labore pode ser distribuído como lucro, isento de IR até R$ 50 mil por mês por empresa (acima disso, retenção de 10% desde 2026).</li>
+        <li data-sim="pl1"><strong>O que é.</strong> A remuneração mensal que a clínica (sua PJ) paga a você, sócia ou sócio, pelo trabalho. É obrigatória para quem trabalha na empresa e nunca pode ser menor que um salário mínimo.</li>
+        <li data-sim="pl2"><strong>O que custa.</strong> Sobre o pró-labore incidem 11% de INSS (descontados de você, até o teto) e Imposto de Renda pela tabela progressiva. No Simples, a parte patronal do INSS já está dentro do DAS.</li>
+        <li data-sim="pl3"><strong>O truque do Fator R.</strong> Fator R = folha dos últimos 12 meses ÷ faturamento dos últimos 12 meses. Se der <strong>28% ou mais</strong>, você vai para o <strong>Anexo III</strong> (a partir de 6%). Abaixo disso, cai no <strong>Anexo V</strong> (a partir de 15,5%).</li>
+        <li data-sim="pl4"><strong>O resto vira lucro.</strong> O que sobra depois do DAS, das despesas e do pró-labore pode ser distribuído como lucro, isento de IR até R$ 50 mil por mês por empresa (acima disso, retenção de 10% desde 2026).</li>
       </ol>
     </div>
-    <div class="card">
+    <div class="card" data-sim="ex15">
       <h3>🪞 Exemplo para levar para o divã</h3>
       <p style="font-size:15px;margin-top:8px">Faturamento de <strong>R$ 15.000</strong> por mês:</p>
       <ul style="font-size:15px;margin:10px 0 0 18px;display:grid;gap:6px">
@@ -209,15 +241,15 @@ details ul{padding-left:18px}
   <h2>O que muda com a Reforma (EC 132/2023 e LC 214/2025)</h2>
   <p class="sub">A reforma troca cinco tributos sobre consumo (PIS, Cofins, IPI, ICMS e ISS) pela dupla <strong>CBS</strong> (federal) e <strong>IBS</strong> (estados e municípios). Ela não mexe no Imposto de Renda — essa parte veio separada, na Lei 15.270/2025.</p>
   <div class="timeline">
-    <div class="tl"><div class="yr">2026</div><p>Ano de teste: CBS 0,9% e IBS 0,1% destacados na nota, compensáveis. IR isento até R$ 5 mil/mês; dividendos acima de R$ 50 mil/mês com retenção de 10%.</p></div>
-    <div class="tl now"><div class="yr">2027</div><p><strong>PIS e Cofins acabam.</strong> A CBS entra com alíquota cheia. IBS segue em 0,1% de teste. No Simples, a CBS passa a ocupar o lugar do PIS/Cofins dentro do DAS.</p></div>
-    <div class="tl"><div class="yr">2029–32</div><p>ISS diminui aos poucos (90%, 80%, 70%, 60%) enquanto o IBS sobe na mesma proporção.</p></div>
-    <div class="tl"><div class="yr">2033</div><p>ISS extinto. Sistema novo completo: só CBS + IBS sobre consumo.</p></div>
+    <div class="tl" data-sim="y2026"><div class="yr">2026</div><p>Ano de teste: CBS 0,9% e IBS 0,1% destacados na nota, compensáveis. IR isento até R$ 5 mil/mês; dividendos acima de R$ 50 mil/mês com retenção de 10%.</p></div>
+    <div class="tl now" data-sim="y2027"><div class="yr">2027</div><p><strong>PIS e Cofins acabam.</strong> A CBS entra com alíquota cheia. IBS segue em 0,1% de teste. No Simples, a CBS passa a ocupar o lugar do PIS/Cofins dentro do DAS.</p></div>
+    <div class="tl" data-sim="y2029"><div class="yr">2029–32</div><p>ISS diminui aos poucos (90%, 80%, 70%, 60%) enquanto o IBS sobe na mesma proporção.</p></div>
+    <div class="tl" data-sim="y2033"><div class="yr">2033</div><p>ISS extinto. Sistema novo completo: só CBS + IBS sobre consumo.</p></div>
   </div>
   <div class="grid3" style="margin-top:20px">
-    <div class="card"><h3>🏥 Saúde tem desconto</h3><p style="font-size:15px">Serviços de saúde listados no Anexo III da LC 214/2025 pagam CBS e IBS com <strong>redução de 60%</strong>. Confira com sua contabilidade se o código NBS dos seus atendimentos está na lista.</p></div>
-    <div class="card"><h3>🧾 Simples continua</h3><p style="font-size:15px">Quem está no Simples pode continuar recolhendo tudo pelo DAS. Como a maioria dos pacientes é pessoa física (que não aproveita crédito), ficar no Simples “puro” tende a ser o melhor.</p></div>
-    <div class="card"><h3>🏢 Atende empresas?</h3><p style="font-size:15px">Se você vende para empresas (RH, laudos, palestras corporativas), elas vão querer crédito de CBS/IBS. Aí pode valer o <strong>regime híbrido</strong>: CBS/IBS por fora do DAS. Faça a conta antes de setembro.</p></div>
+    <div class="card" data-sim="rsaude"><h3>🏥 Saúde tem desconto</h3><p style="font-size:15px">Serviços de saúde listados no Anexo III da LC 214/2025 pagam CBS e IBS com <strong>redução de 60%</strong>. Confira com sua contabilidade se o código NBS dos seus atendimentos está na lista.</p></div>
+    <div class="card" data-sim="rsimples"><h3>🧾 Simples continua</h3><p style="font-size:15px">Quem está no Simples pode continuar recolhendo tudo pelo DAS. Como a maioria dos pacientes é pessoa física (que não aproveita crédito), ficar no Simples “puro” tende a ser o melhor.</p></div>
+    <div class="card" data-sim="rempresas"><h3>🏢 Atende empresas?</h3><p style="font-size:15px">Se você vende para empresas (RH, laudos, palestras corporativas), elas vão querer crédito de CBS/IBS. Aí pode valer o <strong>regime híbrido</strong>: CBS/IBS por fora do DAS. Faça a conta antes de setembro.</p></div>
   </div>
 </div></section>
 
@@ -226,14 +258,14 @@ details ul{padding-left:18px}
   <h2>8 dicas para pagar o mínimo (sem ansiedade com a Receita)</h2>
   <p class="sub">Tudo aqui é <strong>planejamento tributário legal</strong> (elisão), não sonegação. A diferença: você escolhe o caminho mais barato que a lei oferece, e registra tudo direitinho.</p>
   <div class="grid3">
-    <div class="card tip"><span class="num">01</span><span class="ico">🏢</span><h3>Abra a PJ na hora certa</h3><p>Como autônoma, o carnê-leão chega a 27,5% + 20% de INSS. Uma PJ no Simples com Fator R costuma sair mais barata já a partir de uns R$ 5 mil por mês, mesmo pagando contador. Teste o seu número na calculadora.</p></div>
-    <div class="card tip"><span class="num">02</span><span class="ico">⚖️</span><h3>Pró-labore em 28%</h3><p>Mantenha a folha (seu pró-labore e salários de funcionários) em pelo menos 28% do faturamento para ficar no Anexo III.</p></div>
-    <div class="card tip"><span class="num">03</span><span class="ico">📆</span><h3>Olhe os 12 meses</h3><p>O Fator R usa a média de 12 meses. Mês de férias com pouco faturamento ajuda; mês de faturamento alto pede ajuste de pró-labore.</p></div>
-    <div class="card tip"><span class="num">04</span><span class="ico">💸</span><h3>Lucro distribuído é isento</h3><p>O que sobra depois do pró-labore sai como lucro, sem IR e sem INSS, até R$ 50 mil por mês. Guarde a escrituração (livro caixa ou contábil) para comprovar.</p></div>
-    <div class="card tip"><span class="num">05</span><span class="ico">📒</span><h3>Autônoma? Use o livro caixa</h3><p>Se ainda atende como pessoa física, aluguel da sala, supervisão, água, luz e telefone do consultório reduzem a base do carnê-leão. Guarde todos os recibos.</p></div>
-    <div class="card tip"><span class="num">06</span><span class="ico">🏥</span><h3>Garanta a redução da saúde</h3><p>Na emissão da nota, use o código de serviço correto de saúde. É isso que garante os 60% de desconto na CBS/IBS quando eles passarem a pesar.</p></div>
-    <div class="card tip"><span class="num">07</span><span class="ico">🧑‍🤝‍🧑</span><h3>Não divida demais</h3><p>Abrir várias PJs para “fatiar” faturamento e ficar sempre na primeira faixa é visto como planejamento abusivo. Uma empresa bem organizada é mais segura.</p></div>
-    <div class="card tip"><span class="num">08</span><span class="ico">🗓️</span><h3>Revise todo ano</h3><p>Com a Reforma mudando até 2033, a melhor opção de hoje pode não ser a de amanhã. Faça uma revisão anual com a contabilidade, de preferência em dezembro.</p></div>
+    <div class="card tip" data-sim="t1"><span class="num">01</span><span class="ico">🏢</span><h3>Abra a PJ na hora certa</h3><p>Como autônoma, o carnê-leão chega a 27,5% + 20% de INSS. Uma PJ no Simples com Fator R costuma sair mais barata já a partir de uns R$ 5 mil por mês, mesmo pagando contador. Teste o seu número na calculadora.</p></div>
+    <div class="card tip" data-sim="t2"><span class="num">02</span><span class="ico">⚖️</span><h3>Pró-labore em 28%</h3><p>Mantenha a folha (seu pró-labore e salários de funcionários) em pelo menos 28% do faturamento para ficar no Anexo III.</p></div>
+    <div class="card tip" data-sim="t3"><span class="num">03</span><span class="ico">📆</span><h3>Olhe os 12 meses</h3><p>O Fator R usa a média de 12 meses. Mês de férias com pouco faturamento ajuda; mês de faturamento alto pede ajuste de pró-labore.</p></div>
+    <div class="card tip" data-sim="t4"><span class="num">04</span><span class="ico">💸</span><h3>Lucro distribuído é isento</h3><p>O que sobra depois do pró-labore sai como lucro, sem IR e sem INSS, até R$ 50 mil por mês. Guarde a escrituração (livro caixa ou contábil) para comprovar.</p></div>
+    <div class="card tip" data-sim="t5"><span class="num">05</span><span class="ico">📒</span><h3>Autônoma? Use o livro caixa</h3><p>Se ainda atende como pessoa física, aluguel da sala, supervisão, água, luz e telefone do consultório reduzem a base do carnê-leão. Guarde todos os recibos.</p></div>
+    <div class="card tip" data-sim="t6"><span class="num">06</span><span class="ico">🏥</span><h3>Garanta a redução da saúde</h3><p>Na emissão da nota, use o código de serviço correto de saúde. É isso que garante os 60% de desconto na CBS/IBS quando eles passarem a pesar.</p></div>
+    <div class="card tip" data-sim="t7"><span class="num">07</span><span class="ico">🧑‍🤝‍🧑</span><h3>Não divida demais</h3><p>Abrir várias PJs para “fatiar” faturamento e ficar sempre na primeira faixa é visto como planejamento abusivo. Uma empresa bem organizada é mais segura.</p></div>
+    <div class="card tip" data-sim="t8"><span class="num">08</span><span class="ico">🗓️</span><h3>Revise todo ano</h3><p>Com a Reforma mudando até 2033, a melhor opção de hoje pode não ser a de amanhã. Faça uma revisão anual com a contabilidade, de preferência em dezembro.</p></div>
   </div>
 </div></section>
 
@@ -249,30 +281,32 @@ details ul{padding-left:18px}
   <div class="eyebrow">Anexos</div>
   <h2>Premissas da calculadora</h2>
   <p class="sub">É uma simulação educativa com tabelas de 2026 e estimativas para 2027. Não substitui a análise da sua contabilidade.</p>
-  <details><summary>Autônoma (carnê-leão)</summary><ul>
+  <details data-sel="pf"><summary>Autônoma (carnê-leão)</summary><ul>
     <li>INSS de contribuinte individual: 20% do faturamento, limitado ao teto de R$ 8.475,55 (contribuição máxima de R$ 1.695,11).</li>
     <li>IR pela tabela progressiva mensal de 2026, com redução da Lei 15.270/2025 (isenção até R$ 5 mil, redução parcial até R$ 7.350). Base: faturamento − despesas do livro caixa − INSS.</li>
     <li>ISS fixo anual do autônomo (varia por município) e eventual CBS/IBS de pessoa física não foram incluídos.</li>
   </ul></details>
-  <details><summary>Simples Nacional (Anexos III e V)</summary><ul>
+  <details data-sel="s3"><summary>Simples Nacional (Anexos III e V)</summary><ul>
     <li>Receita bruta dos 12 meses (RBT12) = faturamento mensal × 12. Alíquota efetiva = (RBT12 × alíquota nominal − parcela a deduzir) ÷ RBT12.</li>
     <li>Anexo III: 6% · 11,2% · 13,5% · 16% · 21% · 33%. Anexo V: 15,5% · 18% · 19,5% · 20,5% · 23% · 30,5%.</li>
     <li>Fator R = pró-labore ÷ faturamento (supondo os 12 meses iguais). Pró-labore mínimo = salário mínimo de R$ 1.621.</li>
     <li>Sobre o pró-labore: 11% de INSS (até o teto) e IRRF pela tabela de 2026. O lucro distribuído é isento até R$ 50 mil/mês; acima, retenção de 10%.</li>
     <li>Em 2027 a CBS substitui PIS/Cofins dentro do DAS; a calculadora mantém a carga total do DAS, que é como a LC 214/2025 desenhou a transição.</li>
   </ul></details>
-  <details><summary>Lucro Presumido (estimativa 2027)</summary><ul>
+  <details data-sel="lp"><summary>Lucro Presumido (estimativa por ano)</summary><ul>
     <li>Presunção de 32% para serviços: IRPJ 15% (+10% sobre a parte acima de R$ 20 mil/mês) e CSLL 9%.</li>
-    <li>CBS estimada em 8,8% com redução de 60% para saúde (3,52% efetivos). A alíquota oficial de 2027 ainda será fixada; trate como ordem de grandeza.</li>
+    <li>2026: PIS 0,65% + Cofins 3%. 2027 em diante: CBS estimada em 8,8%. IBS estimado em 17,7%, entrando com 10% do peso em 2029 e cheio em 2033, quando o ISS acaba. Com a redução da saúde, CBS e IBS caem 60%. As alíquotas oficiais ainda serão fixadas; trate como ordem de grandeza.</li>
     <li>ISS pela alíquota informada. INSS patronal de 20% + 11% do sócio sobre o pró-labore de 1 salário mínimo.</li>
   </ul></details>
   <p class="warn" style="margin-top:22px">Este material é educativo e simplificado. Regras como crédito de CBS/IBS, regime híbrido do Simples, sublimites estaduais e a tributação de alta renda (IRPFM) dependem do seu caso concreto. Antes de mudar de regime ou de pró-labore, valide com um contador de confiança.</p>
 </div></section>
 
+<div id="dock" aria-live="polite"><span class="dtxt" id="dockTxt"></span><a href="#resCard">Ver conta</a></div>
 <footer class="wrap"><p class="warn">Terapia Fiscal · simulação educativa · valores de referência de 2026 e regras de transição da Reforma Tributária para 2027.</p></footer>
 
 <script>
-const SM = 1621, TETO = 8475.55, CBS_REF = 0.088, RED_SAUDE = 0.6;
+const SM = 1621, TETO = 8475.55, CBS_REF = 0.088, IBS_REF = 0.177, RED_SAUDE = 0.6;
+let ANO = 2027, PLv = 0;
 const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
 const pct = v => (v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
 const num = el => { const s = document.getElementById(el).value.replace(/\./g,'').replace(',','.').replace(/[^\d.]/g,''); return Math.max(0, parseFloat(s)||0); };
@@ -327,18 +361,28 @@ function simples(R, D, PL, nome, key){
     meta:`Fator R ${pct(fr)} → Anexo ${anexo} · pró-labore ${brl(PL)} · carga ${pct(R?tax/R:0)}`};
 }
 
+function consumo(R, iss){
+  const red = document.getElementById('saude').checked ? RED_SAUDE : 0, k = 1-red;
+  if (ANO === 2026) return [['(−) PIS + Cofins (3,65%)', 0.0365*R]];
+  const L = [[`(−) CBS ${ANO} (${pct(CBS_REF*k)}${red?', com redução saúde':''})`, CBS_REF*k*R]];
+  const ibsPeso = ANO >= 2033 ? 1 : ANO >= 2029 ? 0.1 : 0, issPeso = ANO >= 2033 ? 0 : ANO >= 2029 ? 0.9 : 1;
+  if (ibsPeso) L.push([`(−) IBS ${ANO} (${pct(IBS_REF*k*ibsPeso)})`, IBS_REF*k*ibsPeso*R]);
+  if (issPeso) L.push([`(−) ISS (${(iss*issPeso).toLocaleString('pt-BR',{maximumFractionDigits:2})}%)`, iss/100*issPeso*R]);
+  return L;
+}
 function presumido(R, D, iss){
   const PL = SM, baseP = 0.32*R;
   const irpj = 0.15*baseP + 0.10*Math.max(0, baseP-20000);
-  const csll = 0.09*baseP, cbs = CBS_REF*(1-RED_SAUDE)*R, issV = iss/100*R;
+  const cons = consumo(R, iss), consT = cons.reduce((a,[,v])=>a+v,0);
+  const csll = 0.09*baseP, cbs = consT, issV = 0;
   const patronal = 0.20*PL, inss = 0.11*PL, irrf = irMensal(PL, Math.max(inss,607.20));
   const lucro = Math.max(0, R - irpj - csll - cbs - issV - patronal - D - PL);
   const irDiv = lucro > 50000 ? lucro*0.10 : 0;
   const tax = irpj+csll+cbs+issV+patronal+inss+irrf+irDiv;
-  const linhas = [['Faturamento',R],['(−) IRPJ (presunção 32%)',-irpj],['(−) CSLL',-csll],['(−) CBS 2027 com redução saúde (estimada)',-cbs],[`(−) ISS (${iss.toLocaleString('pt-BR')}%)`,-issV],
+  const linhas = [['Faturamento',R],['(−) IRPJ (presunção 32%)',-irpj],['(−) CSLL',-csll],...cons.map(([k,v])=>[k,-v]),
     ['(−) INSS patronal 20% sobre pró-labore',-patronal],['(−) Despesas do consultório + contabilidade',-D],['Pró-labore bruto (1 salário mínimo)',PL],['(−) INSS do sócio (11%)',-inss],['(−) IR retido no pró-labore',-irrf],['(+) Lucro distribuído (isento)',lucro]];
   if (irDiv) linhas.push(['(−) Retenção 10% sobre lucros acima de R$ 50 mil',-irDiv]);
-  return {key:'lp', nome:'PJ Lucro Presumido', emo:'🏛️', net:R-D-tax, tax, exp:D, linhas, meta:`Carga: ${pct(R?tax/R:0)} do faturamento`};
+  return {key:'lp', nome:`PJ Lucro Presumido · ${ANO}`, emo:'🏛️', net:R-D-tax, tax, exp:D, linhas, meta:`Carga: ${pct(R?tax/R:0)} do faturamento`};
 }
 
 function plIdeal(R){ return Math.max(SM, Math.ceil(R*0.28/10)*10); }
@@ -348,11 +392,11 @@ const plEl = document.getElementById('pl');
 
 function calc(){
   const R = num('fat'), D = num('desp'), iss = num('iss'), C = num('cont'), DJ = D + C;
-  const maxPL = Math.max(SM*2, Math.round(R*0.6));
-  plEl.max = maxPL; plEl.min = SM; plEl.step = 10;
-  if (+plEl.value > maxPL) plEl.value = maxPL;
-  const PL = +plEl.value;
-  document.getElementById('plVal').textContent = brl(PL);
+  PLv = Math.max(SM, PLv);
+  const maxPL = Math.max(SM*2, Math.round(R*0.6), PLv);
+  plEl.min = SM; plEl.max = maxPL; plEl.value = PLv;
+  const PL = PLv, plIn = document.getElementById('plIn');
+  if (document.activeElement !== plIn) plIn.value = fmt(PL);
   const fr = R ? PL/R : 0;
   document.getElementById('plPct').textContent = `${pct(fr)} do faturamento`;
 
@@ -399,11 +443,13 @@ function calc(){
   }
   const c = document.getElementById('coach'); c.style.background = cls;
   c.innerHTML = `<span class="emo">${emo}</span><p>${msg}</p>`;
+  document.getElementById('dockTxt').innerHTML = (cenaAtiva ? `${document.getElementById('cenaT').textContent} → ` : '') + `${best.emo} Melhor: ${best.nome} · <strong>${brl(best.net)}/mês</strong>`;
+  document.querySelectorAll('#anoSeg button').forEach(b=>b.classList.toggle('on', +b.dataset.ano===ANO));
 }
 
 // needle: escala visual 0–60% do faturamento, marca em 28%
 function placeNeedle(){
-  const R = num('fat'), fr = R ? (+plEl.value)/R : 0;
+  const R = num('fat'), fr = R ? PLv/R : 0;
   const pos = Math.min(100, fr/0.6*100);
   document.getElementById('needle').style.left = `calc(${pos}% - 2px)`;
   document.querySelector('.meter').style.background = `linear-gradient(90deg,var(--red-bg) 0 ${0.28/0.6*100}%,var(--green-bg) ${0.28/0.6*100}% 100%)`;
@@ -411,17 +457,109 @@ function placeNeedle(){
 }
 function run(){ calc(); placeNeedle(); }
 
-['fat','desp','iss','cont'].forEach(id=>{
+// ---------- pontuação automática (1.234.567,89) ----------
+const fmt = v => (+v).toLocaleString('pt-BR',{maximumFractionDigits:2});
+function maskNumber(el, thousands){
+  const pos = el.selectionStart ?? el.value.length;
+  const keep = el.value.slice(0,pos).replace(/[^\d,]/g,'').length;
+  let raw = el.value.replace(/\./g,'').replace(/[^\d,]/g,'');
+  const i = raw.indexOf(',');
+  let int = i<0 ? raw : raw.slice(0,i), dec = i<0 ? null : raw.slice(i+1).replace(/,/g,'').slice(0,2);
+  int = int.replace(/^0+(?=\d)/,'');
+  if (int === '' && dec !== null) int = '0';
+  if (thousands) int = int.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  const out = int + (dec !== null ? ','+dec : '');
+  el.value = out;
+  let n = 0, c = 0;
+  while (c < out.length && n < keep){ if (/[\d,]/.test(out[c])) n++; c++; }
+  try { el.setSelectionRange(c,c); } catch(e){}
+}
+function userEdit(){ if (cenaAtiva){ cenaAtiva=false; snap=null; document.getElementById('cena').hidden=true; } }
+
+['fat','desp','cont','iss'].forEach(id=>{
   const el=document.getElementById(id);
-  el.addEventListener('input', run);
-  el.addEventListener('blur', ()=>{ if(id!=='iss') el.value = num(id).toLocaleString('pt-BR',{maximumFractionDigits:2}); });
+  el.addEventListener('input', ()=>{ maskNumber(el, id!=='iss'); userEdit(); run(); });
+  el.addEventListener('blur', ()=>{ el.value = fmt(num(id)); });
 });
-plEl.addEventListener('input', run);
-document.getElementById('otimo').onclick = ()=>{ plEl.value = plIdeal(num('fat')); selected='sv'; run(); };
-plEl.value = plIdeal(15000) - 2700; // começa abaixo do ideal para mostrar o efeito
+const plIn = document.getElementById('plIn');
+plIn.addEventListener('input', ()=>{ maskNumber(plIn, true); PLv = num('plIn'); userEdit(); run(); });
+plIn.addEventListener('blur', ()=>{ PLv = Math.max(SM, num('plIn')); plIn.value = fmt(PLv); run(); });
+plEl.addEventListener('input', ()=>{ PLv = +plEl.value; userEdit(); run(); });
+document.getElementById('otimo').onclick = ()=>{ PLv = plIdeal(num('fat')); selected='sv'; run(); flash(); };
+document.querySelectorAll('#anoSeg button').forEach(b=>b.onclick=()=>{ ANO=+b.dataset.ano; selected='lp'; userEdit(); run(); flash(); });
+document.getElementById('saude').onchange = ()=>{ selected='lp'; userEdit(); run(); flash(); };
+
+// ---------- cenários: todo clique na página mexe na calculadora ----------
+const SIMS = {
+  intro:{t:'👩‍⚕️ Exemplo de consultório', fat:15000, desp:2500, cont:400, iss:2, pl:'min', ano:2027, saude:true, sel:'best', m:'Consultório com R$ 15 mil por mês e pró-labore de 1 salário mínimo. Arraste o pró-labore e veja o que muda.'},
+  comp:{t:'🧮 Os quatro caminhos', sel:'best', m:'Autônoma, Simples (com o seu pró-labore e com o ideal) e Lucro Presumido, lado a lado. Toque em cada um para abrir a conta.'},
+  pl1:{t:'💼 Pró-labore mínimo', pl:'min', sel:'sv', m:'O piso é 1 salário mínimo (R$ 1.621). Na conta abaixo aparecem os 11% de INSS descontados de você.'},
+  pl2:{t:'💼 Quanto custa o pró-labore', pl:'ideal', sel:'sv', m:'Veja as linhas de INSS (11%) e IR retido. Desde 2026, pró-labore de até R$ 5 mil não paga IR.'},
+  pl3:{t:'🎯 Fator R em 28%', pl:'ideal', sel:'s3', m:'O ponteiro foi para a zona verde: Anexo III, a partir de 6%. Arraste para baixo de 28% e veja a alíquota saltar.'},
+  pl4:{t:'💸 Lucro acima de R$ 50 mil', fat:100000, pl:'ideal', sel:'s3', m:'Com R$ 100 mil por mês o lucro distribuído passa de R$ 50 mil e aparece a retenção de 10% na conta.'},
+  ex15:{t:'🪞 Exemplo de R$ 15 mil', fat:15000, desp:2500, cont:400, pl:'min', sel:'sv', m:'Com 1 salário mínimo de pró-labore você está no Anexo V. Toque em “✨ Ajustar para o pró-labore ideal” e veja a economia.'},
+  y2026:{t:'📅 2026, o ano de teste', ano:2026, sel:'lp', m:'O Lucro Presumido ainda paga PIS e Cofins (3,65%) e ISS cheio. No Simples nada muda.'},
+  y2027:{t:'📅 2027: chega a CBS', ano:2027, sel:'lp', m:'PIS e Cofins acabam e entra a CBS. Veja a nova linha na conta do Lucro Presumido.'},
+  y2029:{t:'📅 2029: começa a troca do ISS', ano:2029, sel:'lp', m:'O ISS cai para 90% e o IBS entra com 10% do peso. Compare com 2027 no seletor de ano.'},
+  y2033:{t:'📅 2033: sistema novo completo', ano:2033, sel:'lp', m:'ISS extinto, CBS e IBS cheios. Para saúde, a redução de 60% faz muita diferença aqui.'},
+  rsaude:{t:'🏥 Redução da saúde', saude:true, ano:2033, sel:'lp', m:'Desmarque a caixa “redução de 60% da saúde” para ver quanto ela economiza.'},
+  rsimples:{t:'🧾 O Simples continua', ano:2027, pl:'ideal', sel:'s3', m:'Em 2027 a CBS entra no lugar do PIS/Cofins dentro do DAS, e a carga total segue a mesma.'},
+  rempresas:{t:'🏢 Atendendo empresas', ano:2033, sel:'lp', m:'Clientes empresas aproveitam crédito da CBS/IBS que você destaca na nota. Fora do Simples, o crédito é cheio — pode valer comparar com o regime híbrido.'},
+  t1:{t:'🏢 Hora de abrir a PJ?', fat:5000, desp:1000, pl:'ideal', sel:'best', m:'Com R$ 5 mil por mês, compare a autônoma com a PJ já pagando o contador. Mude o faturamento para achar o seu ponto de virada.'},
+  t2:{t:'⚖️ Pró-labore em 28%', pl:'ideal', sel:'s3', m:'Folha em 28% do faturamento: Anexo III garantido.'},
+  t3:{t:'📆 O faturamento subiu', fat:22000, pl:4200, sel:'sv', m:'O faturamento foi de R$ 15 mil para R$ 22 mil e o pró-labore ficou em R$ 4.200. O Fator R caiu para 19% e você voltou ao Anexo V.'},
+  t4:{t:'💸 Lucro isento', fat:100000, pl:'ideal', sel:'s3', m:'Até R$ 50 mil por mês o lucro sai sem IR. Acima disso, retenção de 10% sobre o total.'},
+  t5:{t:'📒 Livro caixa', desp:4000, sel:'pf', m:'R$ 4.000 de despesas no livro caixa reduzem a base do carnê-leão. Mude as despesas e veja o IR mudar.'},
+  t6:{t:'🏥 Código de saúde na nota', saude:true, ano:2033, sel:'lp', m:'Com o código de saúde, CBS e IBS caem 60%. Desmarque a caixa para ver o custo de errar o código.'},
+  t7:{t:'🧑‍🤝‍🧑 Faturamento maior, uma empresa só', fat:30000, pl:'ideal', sel:'s3', m:'Com R$ 30 mil por mês você sai da 1ª faixa, mas a alíquota efetiva sobe devagar. Duas PJs dobrariam o contador e trariam risco de autuação.'},
+  t8:{t:'🗓️ Revisão anual', ano:2033, sel:'lp', m:'A mesma clínica em 2033. Troque o ano no seletor para ver como a melhor opção pode mudar.'},
+};
+let snap = null, cenaAtiva = false;
+const fields = ['fat','desp','cont','iss'];
+function flash(){
+  ['resCard','dock'].forEach(id=>{ const e=document.getElementById(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
+}
+function applySim(key, scroll=true){
+  const S = SIMS[key]; if (!S) return;
+  // cada cenário parte dos SEUS números (não se acumula com o cenário anterior)
+  if (!cenaAtiva) snap = {v:fields.map(f=>document.getElementById(f).value), pl:PLv, ano:ANO, saude:document.getElementById('saude').checked, sel:selected};
+  else restoreSnap();
+  for (const f of fields) if (S[f] !== undefined) document.getElementById(f).value = fmt(S[f]);
+  if (S.ano) ANO = S.ano;
+  if (S.saude !== undefined) document.getElementById('saude').checked = S.saude;
+  const R = num('fat');
+  if (S.pl === 'min') PLv = SM; else if (S.pl === 'ideal') PLv = plIdeal(R); else if (typeof S.pl === 'number') PLv = S.pl;
+  selected = S.sel === 'best' ? null : (S.sel || selected);
+  cenaAtiva = true;
+  document.getElementById('cenaT').textContent = S.t;
+  document.getElementById('cenaM').textContent = S.m;
+  document.getElementById('cena').hidden = false;
+  run(); flash();
+  if (scroll) document.getElementById('resCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function restoreSnap(){ if (snap){ fields.forEach((f,i)=>document.getElementById(f).value=snap.v[i]); PLv=snap.pl; ANO=snap.ano; document.getElementById('saude').checked=snap.saude; selected=snap.sel; } }
+document.getElementById('voltar').onclick = ()=>{
+  restoreSnap();
+  snap=null; cenaAtiva=false; document.getElementById('cena').hidden=true; run(); flash();
+};
+document.querySelectorAll('[data-sim]').forEach(el=>{
+  el.tabIndex = 0; el.setAttribute('role','button');
+  const chip = document.createElement('span'); chip.className='simchip'; chip.textContent='▶ Simular';
+  el.appendChild(chip);
+  el.addEventListener('click', ()=>applySim(el.dataset.sim));
+  el.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); applySim(el.dataset.sim); } });
+});
+document.querySelectorAll('details[data-sel]').forEach(d=>d.addEventListener('toggle', ()=>{ if(d.open){ selected=d.dataset.sel; run(); flash(); } }));
+
+// barra flutuante: aparece quando a calculadora sai da tela
+new IntersectionObserver(([e])=>document.getElementById('dock').classList.toggle('show', !e.isIntersecting), {threshold:0})
+  .observe(document.getElementById('resCard'));
+
+PLv = SM; // começa abaixo do ideal para mostrar o efeito
 run();
 
 // Quiz
+const QSIM = ['pl1','pl3','rsimples','rsaude','pl4'];
 const Q = [
   ['Pró-labore é opcional: posso tirar tudo como lucro, sem pagar INSS.', false, 'Mito. Quem trabalha na empresa precisa receber pró-labore de pelo menos um salário mínimo, com INSS de 11%. E para psicologia no Simples, um pró-labore maior ainda reduz o DAS via Fator R.'],
   ['Com Fator R de 28% ou mais, psicólogas no Simples pagam a partir de 6%.', true, 'Verdade. Fator R ≥ 28% leva a atividade para o Anexo III (começa em 6%). Abaixo disso, Anexo V (começa em 15,5%).'],
@@ -432,11 +570,13 @@ const Q = [
 let acertos = 0, respondidas = 0;
 document.getElementById('quizBox').innerHTML = Q.map((q,i)=>`<div class="q" id="q${i}"><strong>${i+1}. ${q[0]}</strong>
   <div class="btns"><button data-i="${i}" data-v="1">✅ Verdade</button><button data-i="${i}" data-v="0">❌ Mito</button></div><div class="ans"></div></div>`).join('');
-document.querySelectorAll('.q button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('.q .btns button').forEach(b=>b.onclick=()=>{
   const i=+b.dataset.i, box=document.getElementById('q'+i); if(box.classList.contains('done')) return;
   const ok = (b.dataset.v==='1') === Q[i][1]; box.classList.add('done'); respondidas++; if(ok) acertos++;
   const a=box.querySelector('.ans'); a.style.background = ok?'var(--green-bg)':'var(--red-bg)';
-  a.innerHTML = (ok?'🎉 Acertou! ':'🤔 Quase. ')+Q[i][2];
+  a.innerHTML = (ok?'🎉 Acertou! ':'🤔 Quase. ')+Q[i][2]+` <div style="margin-top:8px"><button class="linkbtn" data-go="${QSIM[i]}">▶ Ver na calculadora</button></div>`;
+  applySim(QSIM[i], false);
+  a.querySelector('[data-go]').onclick = ()=>applySim(QSIM[i]);
   if(respondidas===Q.length){
     const nivel = acertos===5?'🏆 Alta terapêutica: você domina o assunto!':acertos>=3?'🌿 Boa evolução: mais uma sessão com a contabilidade e está pronta.':'🛋️ Vale agendar mais umas sessões de terapia fiscal.';
     document.getElementById('score').textContent = `Você acertou ${acertos} de ${Q.length}. ${nivel}`;
