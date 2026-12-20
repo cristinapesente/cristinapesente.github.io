@@ -194,6 +194,7 @@ function desenharPainel() {
   $('tamanhos').innerHTML = TAMANHOS.map((s, i) =>
     `<button type="button" data-i="${i}" aria-pressed="${i === estado.tamanho}">${ICONES[s.id]}${s.nome}</button>`).join('');
   $('titulo-painel').textContent = `Você virou ${t.quem}!`;
+  $('fato').textContent = t.fato;
   const quando = estado.quando ? ` · salvo em ${new Date(estado.quando).toLocaleDateString('pt-BR')}` : '';
   $('onde').textContent = `${ROTULO_FONTE[estado.fonte]}${estado.lugar ? `: ${estado.lugar}` : ''}${quando}`;
   $('cartoes').innerHTML = aneis().map((a, i) =>
@@ -283,7 +284,6 @@ $('tamanhos').addEventListener('click', (e) => {
   estado.tamanho = +b.dataset.i;
   estado.foco = null;
   atualizar({ camera: true });
-  avisar(TAMANHOS[estado.tamanho].fato);
 });
 $('cartoes').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-r]');
