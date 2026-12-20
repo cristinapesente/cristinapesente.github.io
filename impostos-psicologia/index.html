@@ -26,7 +26,9 @@ header .eyebrow{margin-bottom:18px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .pill{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px}
 nav.toc{position:sticky;top:0;z-index:5;background:rgba(230,227,223,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+nav.toc .wrap{display:flex;align-items:center;gap:10px;padding-top:8px;padding-bottom:8px}
+.toc-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}
+.toc-links::-webkit-scrollbar{display:none}
 nav.toc a{white-space:nowrap;text-decoration:none;color:var(--text);font-size:14px;padding:6px 12px;border-radius:99px}
 nav.toc a:hover{background:var(--card)}
 section{padding:56px 0;border-bottom:1px solid var(--line)}
@@ -125,10 +127,29 @@ section,#resCard{scroll-margin-top:60px}
 .plano li .ok{flex:none}
 .auto{display:inline-flex;gap:6px;align-items:center;font:600 12px var(--body);padding:3px 10px;border-radius:99px;margin-left:6px;vertical-align:2px}
 body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil="psi"]{display:none!important}
-.tabs{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:24px}
-.tabs button{border:0;background:transparent;font:600 15px var(--body);padding:9px 18px;border-radius:99px;cursor:pointer;color:var(--muted)}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
-.tabs button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px;max-width:760px}
+.area{display:flex;gap:14px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.area:hover{transform:translateY(-2px);border-color:var(--ink)}
+.area[aria-pressed="true"]{background:#fff;border-color:var(--ink);box-shadow:0 8px 22px rgba(11,11,12,.08)}
+.area .ico{font-size:34px;line-height:1}
+.area strong{display:block;font:700 19px var(--display);color:var(--ink)}
+.area small{display:block;font-size:14px;color:var(--muted);margin-top:4px;line-height:1.45}
+.area .marca{margin-left:auto;font:600 12px var(--body);color:var(--paper);background:var(--ink);border-radius:99px;padding:3px 10px;visibility:hidden;white-space:nowrap}
+.area[aria-pressed="true"] .marca{visibility:visible}
+.area-label{font:600 15px var(--body);color:var(--ink);margin-top:30px}
+.troca{display:inline-flex;flex:none;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px}
+.troca button{border:0;background:transparent;font:600 13px var(--body);padding:6px 12px;border-radius:99px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.troca button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.troca .curto{display:none}
+button,[role="button"]{-webkit-tap-highlight-color:transparent}
+[data-perfil-tab]:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+@media (max-width:640px){
+  .areas{grid-template-columns:1fr;gap:10px}
+  .area{padding:14px}
+  .area .marca{display:none}
+  .troca .longo{display:none}.troca .curto{display:inline}
+  .troca button{padding:6px 10px}
+}
 .money select{border:0;outline:0;font:500 15px var(--body);padding:11px 12px;width:100%;background:transparent;color:var(--ink);cursor:pointer}
 .svc{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .svc th{text-align:left;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}
@@ -147,27 +168,42 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
 </head><body data-perfil="psi">
 
 <header class="wrap">
-  <div class="tabs" role="tablist" aria-label="Área de atuação">
-    <button type="button" role="tab" id="tab-psi" data-perfil-tab="psi" aria-selected="true">🧠 Psicologia</button>
-    <button type="button" role="tab" id="tab-tec" data-perfil-tab="tec" aria-selected="false" tabindex="-1">💻 Tecnologia</button>
+  <div class="eyebrow">Consultório fiscal · Reforma Tributária 2027</div>
+  <h1>Terapia Fiscal <span data-perfil="psi">🛋️🧠</span><span data-perfil="tec">💻🐞</span></h1>
+  <p class="lead">Coloque seus números, veja quanto fica no seu bolso em cada formato — autônomo, MEI, Simples ou Lucro Presumido — e descubra o caminho com o <strong>menor imposto possível</strong>, dentro da lei.</p>
+
+  <p class="area-label" id="areaLabel">Qual é a sua área?</p>
+  <div class="areas" role="group" aria-labelledby="areaLabel">
+    <button type="button" class="area" data-perfil-tab="psi" aria-pressed="true">
+      <span class="ico" aria-hidden="true">🧠</span>
+      <span><strong>Psicologia</strong><small>Psicoterapia, avaliação psicológica, laudos e palestras. Com a redução de 60% da saúde.</small></span>
+      <span class="marca">✓ escolhida</span>
+    </button>
+    <button type="button" class="area" data-perfil-tab="tec" aria-pressed="false">
+      <span class="ico" aria-hidden="true">💻</span>
+      <span><strong>Tecnologia</strong><small>Software, SaaS, consultoria, suporte, nuvem, design, cursos e manutenção. Inclui clientes no exterior.</small></span>
+      <span class="marca">✓ escolhida</span>
+    </button>
   </div>
-  <div class="eyebrow"><span data-perfil="psi">Consultório fiscal</span><span data-perfil="tec">Code review fiscal</span> · Reforma Tributária 2027</div>
-  <h1><span data-perfil="psi">Terapia Fiscal 🛋️🧠</span><span data-perfil="tec">Debug Fiscal 💻🐞</span></h1>
-  <p class="lead" data-perfil="tec">Encontre o bug que faz você pagar imposto demais. Escolha o seu serviço de tecnologia, coloque os números e veja o formato com menos imposto: autônomo, MEI, Simples com <strong>Fator R</strong> ou Lucro Presumido — inclusive com clientes no exterior.</p>
-  <div class="pills" data-perfil="tec">
-    <span class="pill" data-sim="introTec">💻 Todos os serviços de TI</span>
-    <span class="pill" data-sim="texp">🌎 Clientes no exterior</span>
+
+  <div class="pills" data-perfil="psi">
+    <span class="pill" data-sim="intro">👩‍⚕️ Exemplo de consultório</span>
+    <span class="pill" data-sim="comp">🧮 Autônomo × Simples × Presumido</span>
     <span class="pill" data-sim="y2027">📅 Regras de transição de 2027</span>
   </div>
-  <p class="lead" data-perfil="psi">Uma sessão para tratar a sua relação com o Leão. Coloque seus números, veja quanto fica no seu bolso em cada formato e aprenda a usar o <strong>pró-labore</strong> para pagar o mínimo de imposto — dentro da lei.</p>
-  <div class="pills" data-perfil="psi">
-    <span class="pill" data-sim="intro">👩‍⚕️ Feita para psicólogas e psicólogos</span>
-    <span class="pill" data-sim="comp">🧮 Autônomo × Simples × Presumido</span>
+  <div class="pills" data-perfil="tec">
+    <span class="pill" data-sim="introTec">💻 Exemplo de dev PJ</span>
+    <span class="pill" data-sim="texp">🌎 Clientes no exterior</span>
     <span class="pill" data-sim="y2027">📅 Regras de transição de 2027</span>
   </div>
 </header>
 
-<nav class="toc"><div class="wrap">
+<nav class="toc" aria-label="Navegação"><div class="wrap">
+  <div class="troca" role="group" aria-label="Trocar de área">
+    <button type="button" data-perfil-tab="psi" aria-pressed="true"><span class="longo">🧠 Psicologia</span><span class="curto">🧠 Psi</span></button>
+    <button type="button" data-perfil-tab="tec" aria-pressed="false"><span class="longo">💻 Tecnologia</span><span class="curto">💻 Tec</span></button>
+  </div>
+  <div class="toc-links">
   <a href="#calc">🧮 Calculadora</a>
   <a href="#prolabore">💼 Pró-labore</a>
   <a href="#reforma">📅 Reforma 2027</a>
@@ -175,6 +211,7 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
   <a href="#dicas">💡 Dicas</a>
   <a href="#quiz">🎯 Mito ou verdade</a>
   <a href="#premissas">📎 Premissas</a>
+  </div>
 </div></nav>
 
 <section id="calc"><div class="wrap">
@@ -763,7 +800,7 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
 
   /** Estado único da interface. */
   const estado = {
-    perfil: 'psi',       // aba ativa: 'psi' (psicologia) ou 'tec' (tecnologia)
+    perfil: 'psi',       // área ativa: 'psi' (psicologia) ou 'tec' (tecnologia)
     ano: 2027,
     proLabore: REGRAS.salarioMinimo,
     auto: true,          // true = a calculadora escolhe o pró-labore de menor imposto
@@ -850,7 +887,7 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
   }
 
   function renderDock({ melhor, carga }) {
-    const prefixo = estado.cenario ? `${escapar(estado.cenario.titulo)} → ` : '';
+    const prefixo = (estado.perfil === 'tec' ? '💻 ' : '🧠 ') + (estado.cenario ? `${escapar(estado.cenario.titulo)} → ` : '');
     $('dockTxt').innerHTML = `${prefixo}${melhor.emoji} Melhor formato: ${melhor.nome} · <strong>${pct(carga)} · ${brl(melhor.liquido)}/mês</strong>`;
   }
 
@@ -978,9 +1015,18 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
     if (d.open) { estado.selecionado = d.dataset.sel; render(); destacar(); }
   }));
 
-  // barra flutuante: aparece quando o resultado sai da tela
-  if ('IntersectionObserver' in window)
-    new IntersectionObserver(([e]) => $('dock').classList.toggle('show', !e.isIntersecting)).observe($('resCard'));
+  // barra flutuante: só aparece quando nem o topo (escolha da área) nem o resultado estão na tela
+  if ('IntersectionObserver' in window) {
+    const visivel = { resCard: true, topo: true };
+    const io = new IntersectionObserver(entradas => {
+      entradas.forEach(e => { visivel[e.target.dataset.observado] = e.isIntersecting; });
+      $('dock').classList.toggle('show', !visivel.resCard && !visivel.topo);
+    });
+    $('resCard').dataset.observado = 'resCard';
+    const topo = document.querySelector('header');
+    topo.dataset.observado = 'topo';
+    io.observe($('resCard')); io.observe(topo);
+  }
 
   // medidor do Fator R: a marca de 28% é fixa, então é posicionada uma vez só
   const marca = REGRAS.simples.fatorRMinimo / ESCALA_PONTEIRO * 100;
@@ -1002,31 +1048,36 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
       <td class="col-ref">${sv.saude ? 'Redução de 60% (saúde)' : 'Alíquota cheia'}</td></tr>`).join('');
   }
 
+  const CHAVE_AREA = 'terapia-fiscal:area';
+  const lembrarArea = perfil => { try { localStorage.setItem(CHAVE_AREA, perfil); } catch (_) { /* navegação privada */ } };
+  const areaLembrada = () => { try { return localStorage.getItem(CHAVE_AREA); } catch (_) { return null; } };
+
+  /** Troca a área da página inteira (cartões do topo e seletor da barra fixa ficam sincronizados). */
+  /** Seção que está no alto da tela, para a troca de área não tirar a pessoa do lugar. */
+  function ancoraAtual() {
+    const alturaBarra = document.querySelector('nav.toc').offsetHeight;
+    const el = document.elementFromPoint(window.innerWidth / 2, alturaBarra + 8)?.closest('section, header');
+    return el ? { el, topo: el.getBoundingClientRect().top } : null;
+  }
+
   function trocarPerfil(perfil, { atualizarEndereco = true } = {}) {
     if (!Calc.SERVICOS[perfil]) return;
+    const mudou = perfil !== estado.perfil;
+    const ancora = mudou ? ancoraAtual() : null;
     estado.perfil = perfil;
     document.body.dataset.perfil = perfil;
-    document.querySelectorAll('[data-perfil-tab]').forEach(b => {
-      const ativa = b.dataset.perfilTab === perfil;
-      b.setAttribute('aria-selected', ativa); b.tabIndex = ativa ? 0 : -1;
-    });
+    document.querySelectorAll('[data-perfil-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.perfilTab === perfil));
     preencherServicos();
     Object.assign(estado, { selecionado: null, auto: true });
     encerrarCenario();
+    lembrarArea(perfil);
     if (atualizarEndereco) history.replaceState(null, '', perfil === 'tec' ? '#tecnologia' : '#psicologia');
     render();
+    if (ancora) window.scrollBy(0, ancora.el.getBoundingClientRect().top - ancora.topo);
+    if (mudou) destacar();
   }
 
-  const abas = [...document.querySelectorAll('[data-perfil-tab]')];
-  abas.forEach((b, i) => {
-    b.addEventListener('click', () => trocarPerfil(b.dataset.perfilTab));
-    // setas do teclado alternam as abas (padrão WAI-ARIA de tabs)
-    b.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const prox = abas[(i + (e.key === 'ArrowRight' ? 1 : abas.length - 1)) % abas.length];
-      prox.focus(); trocarPerfil(prox.dataset.perfilTab);
-    });
-  });
+  document.querySelectorAll('[data-perfil-tab]').forEach(b => b.addEventListener('click', () => trocarPerfil(b.dataset.perfilTab)));
 
   $('servico').addEventListener('change', () => { Object.assign(estado, { selecionado: null }); editouAMao(); render(); destacar(); });
 
@@ -1046,7 +1097,8 @@ body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil
     const perfil = PERFIL_DO_ENDERECO[location.hash];
     if (perfil && perfil !== estado.perfil) trocarPerfil(perfil, { atualizarEndereco: false });
   });
-  trocarPerfil(PERFIL_DO_ENDERECO[location.hash] || 'psi', { atualizarEndereco: false });
+  estado.perfil = null; // força a primeira montagem
+  trocarPerfil(PERFIL_DO_ENDERECO[location.hash] || (Calc.SERVICOS[areaLembrada()] ? areaLembrada() : 'psi'), { atualizarEndereco: false });
 
   // ---------- quiz ----------
   const QUIZ = {
