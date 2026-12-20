@@ -160,3 +160,59 @@ test('Acima do limite do Simples, ele sai da comparação com aviso', () => {
   assert.ok(r.opcoes.every(o => o.chave !== 's3'));
   assert.match(Calc.planoDeAcao(r).map(([, t]) => t).join(' '), /não é possível ficar no Simples/);
 });
+
+// ---------- Tecnologia ----------
+const tec = (extra = {}) => entrada({ perfil: 'tec', servico: 'dev', desp: 800, saude: true, exp: 0, ...extra });
+
+test('Catálogo: todo serviço tem CNAE e tributação válida', () => {
+  for (const perfil of ['psi', 'tec']) for (const sv of Calc.SERVICOS[perfil]) {
+    assert.match(sv.cnae, /^\d{4}-\d\/\d{2}$/, sv.id);
+    assert.ok(['fatorR', 'III'].includes(sv.tributacao), sv.id);
+  }
+  assert.ok(Calc.SERVICOS.tec.length >= 10, 'tecnologia lista todos os serviços');
+});
+
+test('Tecnologia: desenvolvimento segue o Fator R como psicologia', () => {
+  const r = Calc.simular(tec());
+  assert.equal(r.otimo.anexo, 'III');
+  assert.equal(r.otimo.proLabore, 4200);
+});
+
+test('Tecnologia: Anexo III direto dispensa pró-labore alto', () => {
+  const r = Calc.simular(tec({ servico: 'treinamento' }));
+  assert.equal(r.otimo.anexo, 'III');
+  assert.equal(r.otimo.anexoDireto, true);
+  assert.equal(r.otimo.proLabore, Calc.REGRAS.salarioMinimo);
+});
+
+test('Tecnologia: sem redução da saúde mesmo com a caixa marcada', () => {
+  const r = Calc.simular(tec({ ano: 2033 }));
+  assert.equal(r.entrada.saude, false);
+});
+
+test('Exportação: tira PIS, Cofins e ISS do DAS', () => {
+  const nacional = Calc.simular(tec()).otimo;
+  const exterior = Calc.simular(tec({ exp: 1 })).otimo;
+  perto(exterior.aliquota, nacional.aliquota * (1 - 0.491), 1e-9);
+  assert.match(Calc.planoDeAcao(Calc.simular(tec({ exp: 1 }))).map(([, t]) => t).join(' '), /Exportação/);
+});
+
+test('Exportação: Lucro Presumido não paga tributo sobre consumo da parte exportada', () => {
+  const linhas = Calc.tributosConsumo(10000, { ano: 2027, iss: 2, saude: false, exp: 1 });
+  assert.ok(linhas.every(([, v]) => v === 0));
+});
+
+test('MEI só aparece para ocupação permitida e até R$ 81 mil por ano', () => {
+  const pega = extra => Calc.simular(tec(extra)).opcoes.find(o => o.chave === 'mei');
+  assert.ok(pega({ servico: 'reparo', fat: 5000 }));
+  assert.equal(pega({ servico: 'reparo', fat: 7000 }), undefined);
+  assert.equal(pega({ servico: 'dev', fat: 5000 }), undefined);
+  assert.equal(Calc.simular(tec({ servico: 'reparo', fat: 5000, desp: 500 })).melhor.chave, 'mei');
+});
+
+test('Autônomo de tecnologia tem INSS retido de 11% até o teto', () => {
+  const pf = Calc.simular(tec({ fat: 8000 })).opcoes.find(o => o.chave === 'pf');
+  perto(pf.inss, 0.11 * 8000);
+  const teto = Calc.simular(tec({ fat: 20000 })).opcoes.find(o => o.chave === 'pf');
+  perto(teto.inss, 0.11 * Calc.REGRAS.tetoINSS);
+});
