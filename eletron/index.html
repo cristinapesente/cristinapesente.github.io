@@ -28,6 +28,7 @@
       <div id="resultados" class="resultados" aria-live="polite"></div>
     </form>
     <div class="acoes">
+      <button type="button" id="abrir-intro" class="redondo" aria-label="Como funciona a brincadeira" title="Como funciona">?</button>
       <button type="button" id="minha-localizacao">Minha localização</button>
       <button type="button" id="satelite">Satélite</button>
     </div>
@@ -37,7 +38,11 @@
     <div id="tamanhos" class="tamanhos" role="group" aria-label="Seu tamanho"></div>
     <div class="rolagem">
       <h2 id="titulo-painel"></h2>
-      <p id="fato" class="fato" aria-live="polite"></p>
+      <div id="fato" class="fato" role="note" aria-live="polite">
+        <span class="fato-icone" aria-hidden="true">✨</span>
+        <p id="fato-texto"></p>
+        <button type="button" id="fechar-fato" class="fechar" aria-label="Fechar curiosidade">×</button>
+      </div>
       <div id="cartoes"></div>
       <p id="onde" class="nota"></p>
       <p id="nota" class="nota"></p>
@@ -46,6 +51,17 @@
   </section>
 
   <p id="aviso" class="aviso" role="status"></p>
+
+  <div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-titulo">
+    <div class="intro-cartao">
+      <h1 id="intro-titulo">Se você fosse um elétron…</h1>
+      <p>Um átomo é quase todo vazio: um núcleo minúsculo no centro e os elétrons espalhados numa nuvem muito mais longe.</p>
+      <p><b>A brincadeira:</b> imagine que você, com 1,7 m, tem o tamanho de um núcleo, de um próton ou de um elétron. O átomo cresce na mesma proporção, e o mapa mostra, a partir da sua casa, onde ficariam as camadas de elétrons.</p>
+      <p class="intro-conta">distância no mapa = raio da camada × (1,7 m ÷ seu tamanho real)</p>
+      <p>Escolha um tamanho, coloque o pin onde você está e veja que ruas, cidades e marcos ficam no caminho.</p>
+      <button type="button" id="fechar-intro" class="principal">Ver no mapa</button>
+    </div>
+  </div>
 </main>
 
 <noscript><p class="semjs">Esta página precisa de JavaScript para mostrar o mapa.</p></noscript>
