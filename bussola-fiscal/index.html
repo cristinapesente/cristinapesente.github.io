@@ -126,29 +126,26 @@ section,#resCard{scroll-margin-top:60px}
 .plano li{list-style:none;display:flex;gap:10px;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .plano li .ok{flex:none}
 .auto{display:inline-flex;gap:6px;align-items:center;font:600 12px var(--body);padding:3px 10px;border-radius:99px;margin-left:6px;vertical-align:2px}
-body[data-perfil="psi"] [data-perfil="tec"],body[data-perfil="tec"] [data-perfil="psi"]{display:none!important}
-.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px;max-width:760px}
-.area{display:flex;gap:14px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
-.area:hover{transform:translateY(-2px);border-color:var(--ink)}
-.area[aria-pressed="true"]{background:#fff;border-color:var(--ink);box-shadow:0 8px 22px rgba(11,11,12,.08)}
-.area .ico{font-size:34px;line-height:1}
-.area strong{display:block;font:700 19px var(--display);color:var(--ink)}
-.area small{display:block;font-size:14px;color:var(--muted);margin-top:4px;line-height:1.45}
-.area .marca{margin-left:auto;font:600 12px var(--body);color:var(--paper);background:var(--ink);border-radius:99px;padding:3px 10px;visibility:hidden;white-space:nowrap}
-.area[aria-pressed="true"] .marca{visibility:visible}
-.area-label{font:600 15px var(--body);color:var(--ink);margin-top:30px}
-.troca{display:inline-flex;flex:none;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px}
-.troca button{border:0;background:transparent;font:600 13px var(--body);padding:6px 12px;border-radius:99px;cursor:pointer;color:var(--muted);white-space:nowrap}
-.troca button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.troca .curto{display:none}
+.setor{margin-top:30px;max-width:760px}
+.area-label{display:block;font:600 15px var(--body);color:var(--ink)}
+.area-nota{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
+.picker{position:relative;display:flex;align-items:center;margin-top:12px;background:#fff;border:2px solid var(--ink);border-radius:16px;box-shadow:0 8px 22px rgba(11,11,12,.08);transition:box-shadow .15s}
+.picker:focus-within{box-shadow:0 0 0 4px var(--violet-bg),0 8px 22px rgba(11,11,12,.08)}
+.picker select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:transparent;width:100%;font:700 19px var(--display);color:var(--ink);padding:16px 48px 16px 18px;cursor:pointer;min-height:58px;text-overflow:ellipsis}
+.picker::after,.troca::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.area-info{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--text)}
+.area-info .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.area-info .tag{font:600 12px var(--body);border-radius:99px;padding:3px 10px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.troca{position:relative;flex:none;display:flex;align-items:center;background:var(--ink);border-radius:99px}
+.troca select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:transparent;color:var(--paper);font:600 13px var(--body);padding:7px 32px 7px 14px;cursor:pointer;max-width:240px;text-overflow:ellipsis}
+.troca select option,.troca select optgroup{color:var(--ink);background:#fff}
+.troca::after{border-color:var(--paper);right:14px;width:7px;height:7px}
+.troca:focus-within{outline:3px solid var(--violet);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 button,[role="button"]{-webkit-tap-highlight-color:transparent}
-[data-perfil-tab]:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
 @media (max-width:640px){
-  .areas{grid-template-columns:1fr;gap:10px}
-  .area{padding:14px}
-  .area .marca{display:none}
-  .troca .longo{display:none}.troca .curto{display:inline}
-  .troca button{padding:6px 10px}
+  .picker select{font-size:16px;padding:14px 40px 14px 14px}
+  .troca select{max-width:42vw;padding:7px 28px 7px 12px}
 }
 .money select{border:0;outline:0;font:500 15px var(--body);padding:11px 12px;width:100%;background:transparent;color:var(--ink);cursor:pointer}
 .svc{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -157,6 +154,7 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
 .svc tr[data-servico]{cursor:pointer}
 .svc tr[data-servico]:hover,.svc tr[data-servico]:focus-visible{background:#fff;outline:none}
 .svc tr.atual{background:var(--violet-bg)}
+.svc tr.svc-grupo th{background:var(--paper);padding:10px 14px}
 .svc .cnae{font-family:var(--mono);font-size:13px;white-space:nowrap}
 @media (max-width:700px){.svc .col-cnae,.svc .col-ref{display:none}}
 #dock{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);z-index:20;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--paper);border-radius:99px;padding:10px 10px 10px 18px;font-size:14px;transition:transform .3s;max-width:calc(100% - 24px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -164,8 +162,8 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
 #dock strong{color:#fff;font-family:var(--mono)}
 #dock a{background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;border-radius:99px;padding:7px 14px;white-space:nowrap}
 #dock .dtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.area-nota{display:block;font-weight:400;font-size:.88rem;color:var(--muted);margin-top:2px}
 </style>
+<style id="familias">body:not([data-perfil="psi"]) [data-perfil="psi"],body:not([data-perfil="tec"]) [data-perfil="tec"]{display:none!important}</style>
 </head><body data-perfil="psi">
 
 <header class="wrap">
@@ -173,37 +171,23 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
   <h1>Bússola Fiscal 🧭</h1>
   <p class="lead">Coloque seus números, veja quanto fica no seu bolso em cada formato — autônomo, MEI, Simples ou Lucro Presumido — e descubra o caminho com o <strong>menor imposto possível</strong>, dentro da lei.</p>
 
-  <p class="area-label" id="areaLabel">Qual é a sua área? <span class="area-nota">Por enquanto, psicologia e tecnologia — outras áreas virão.</span></p>
-  <div class="areas" role="group" aria-labelledby="areaLabel">
-    <button type="button" class="area" data-perfil-tab="psi" aria-pressed="true">
-      <span class="ico" aria-hidden="true">🧠</span>
-      <span><strong>Psicologia</strong><small>Psicoterapia, avaliação psicológica, laudos e palestras. Com a redução de 60% da saúde.</small></span>
-      <span class="marca">✓ escolhida</span>
-    </button>
-    <button type="button" class="area" data-perfil-tab="tec" aria-pressed="false">
-      <span class="ico" aria-hidden="true">💻</span>
-      <span><strong>Tecnologia</strong><small>Software, SaaS, consultoria, suporte, nuvem, design, cursos e manutenção. Inclui clientes no exterior.</small></span>
-      <span class="marca">✓ escolhida</span>
-    </button>
+  <div class="setor">
+    <label class="area-label" for="area">Qual é a sua área?
+      <span class="area-nota">Escolha na lista. Por enquanto: psicologia e várias áreas de tecnologia — outros setores virão.</span></label>
+    <div class="picker"><select id="area" aria-describedby="areaInfo"></select></div>
+    <div class="area-info" id="areaInfo" aria-live="polite"></div>
   </div>
 
-  <div class="pills" data-perfil="psi">
-    <span class="pill" data-sim="intro">👩‍⚕️ Exemplo de consultório</span>
-    <span class="pill" data-sim="comp">🧮 Autônomo × Simples × Presumido</span>
-    <span class="pill" data-sim="y2027">📅 Regras de transição de 2027</span>
-  </div>
-  <div class="pills" data-perfil="tec">
-    <span class="pill" data-sim="introTec">💻 Exemplo de dev PJ</span>
-    <span class="pill" data-sim="texp">🌎 Clientes no exterior</span>
+  <div class="pills">
+    <span class="pill" data-sim="exemploArea"><span id="exemploT">Exemplo da sua área</span></span>
+    <span class="pill" data-perfil="psi" data-sim="comp">🧮 Autônomo × Simples × Presumido</span>
+    <span class="pill" data-perfil="tec" data-sim="texp">🌎 Clientes no exterior</span>
     <span class="pill" data-sim="y2027">📅 Regras de transição de 2027</span>
   </div>
 </header>
 
 <nav class="toc" aria-label="Navegação"><div class="wrap">
-  <div class="troca" role="group" aria-label="Trocar de área">
-    <button type="button" data-perfil-tab="psi" aria-pressed="true"><span class="longo">🧠 Psicologia</span><span class="curto">🧠 Psi</span></button>
-    <button type="button" data-perfil-tab="tec" aria-pressed="false"><span class="longo">💻 Tecnologia</span><span class="curto">💻 Tec</span></button>
-  </div>
+  <label class="troca"><span class="sr">Trocar de área</span><select id="areaNav"></select></label>
   <div class="toc-links">
   <a href="#calc">🧮 Calculadora</a>
   <a href="#prolabore">💼 Pró-labore</a>
@@ -241,12 +225,12 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
       </div>
       <div class="field">
         <label for="cont">Contabilidade (só para PJ)</label>
-        <div class="hint">Mensalidade do contador. Autônoma não tem esse custo, então ele entra na comparação.</div>
+        <div class="hint">Mensalidade do contador. Quem é autônomo não tem esse custo, então ele entra na comparação.</div>
         <div class="money"><span>R$</span><input id="cont" inputmode="decimal" autocomplete="off" value="400"></div>
       </div>
       <div class="field">
         <label for="func">Salários de funcionários CLT (se tiver)</label>
-        <div class="hint">Secretária, recepcionista. Entra na folha do Fator R e ajuda a baixar o pró-labore necessário. Não some de novo nas despesas.</div>
+        <div class="hint"><span data-perfil="psi">Secretária, recepcionista.</span><span data-perfil="tec">Devs, analistas ou suporte contratados.</span> Entra na folha do Fator R e ajuda a baixar o pró-labore necessário. Não some de novo nas despesas.</div>
         <div class="money"><span>R$</span><input id="func" inputmode="decimal" autocomplete="off" value="0"></div>
       </div>
       <div class="field">
@@ -346,8 +330,8 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
 
 <section id="servicos"><div class="wrap">
   <div class="eyebrow"><span data-perfil="psi">Sessão 4 · Diagnóstico</span><span data-perfil="tec">Sprint 4 · Stack</span></div>
-  <h2>Todos os serviços e como cada um é tributado</h2>
-  <p class="sub">Toque em um serviço para simular na calculadora. O enquadramento depende do CNAE da sua empresa: confirme com a contabilidade antes de abrir ou alterar o CNPJ.</p>
+  <h2>Serviços e como cada um é tributado</h2>
+  <p class="sub">Os serviços da área escolhida aparecem primeiro. Toque em um serviço para simular na calculadora. O enquadramento depende do CNAE da sua empresa: confirme com a contabilidade antes de abrir ou alterar o CNPJ.</p>
   <table class="svc">
     <thead><tr><th>Serviço</th><th class="col-cnae">CNAE</th><th>Simples</th><th>MEI</th><th class="col-ref">Reforma (CBS/IBS)</th></tr></thead>
     <tbody id="svcBody"></tbody>
@@ -411,6 +395,7 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
     <li>Em 2027 a CBS substitui PIS/Cofins dentro do DAS; a calculadora mantém a carga total do DAS, que é como a LC 214/2025 desenhou a transição.</li>
   </ul></details>
   <details data-sel="pf" data-perfil="tec"><summary>Autônomo em tecnologia, MEI e exportação</summary><ul>
+    <li>Dados e IA, segurança, DevOps e jogos usam CNAEs comuns de TI (6204-0/00, 6209-1/00 e 6201-5/01). Cada empresa pode ter um enquadramento diferente: confirme o seu com a contabilidade.</li>
     <li>Autônomo que presta serviço a empresas: as clientes retêm 11% de INSS até o teto (R$ 932,33) e ainda pagam 20% de INSS patronal sobre o RPA. A parte exportada entra no INSS simplificado.</li>
     <li>MEI: só para ocupações permitidas (aqui, manutenção e reparo de computadores), até R$ 81 mil por ano. DAS fixo de R$ 86,05 (5% do salário mínimo + R$ 5 de ISS). O IR sobre o lucro do MEI não foi incluído.</li>
     <li>Exportação no Simples: a parte de PIS, Cofins e ISS do DAS (49,1% no Anexo III e de 31% a 41% no Anexo V, conforme a faixa) não incide sobre a receita do exterior. No Lucro Presumido, a receita exportada não paga PIS/Cofins, ISS nem CBS/IBS.</li>
@@ -485,11 +470,79 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
       { id: 'dados', nome: 'Tratamento de dados, hospedagem e nuvem', cnae: '6311-9/00', tributacao: 'fatorR', saude: false, mei: false },
       { id: 'portais', nome: 'Portais, provedores de conteúdo e apps', cnae: '6319-4/00', tributacao: 'fatorR', saude: false, mei: false },
       { id: 'design', nome: 'Design de interfaces (UX/UI) e design gráfico', cnae: '7410-2/03', tributacao: 'fatorR', saude: false, mei: false },
+      { id: 'jogos', nome: 'Jogos digitais sob encomenda', cnae: '6201-5/01', tributacao: 'fatorR', saude: false, mei: false },
+      { id: 'ia', nome: 'Ciência de dados e inteligência artificial', cnae: '6204-0/00', tributacao: 'fatorR', saude: false, mei: false },
+      { id: 'seguranca', nome: 'Segurança da informação e auditoria de TI', cnae: '6204-0/00', tributacao: 'fatorR', saude: false, mei: false },
+      { id: 'devops', nome: 'DevOps, servidores e administração de redes', cnae: '6209-1/00', tributacao: 'fatorR', saude: false, mei: false },
       { id: 'treinamento', nome: 'Cursos e treinamento em informática', cnae: '8599-6/03', tributacao: 'III', saude: false, mei: false },
       { id: 'reparo', nome: 'Manutenção e reparo de computadores', cnae: '9511-8/00', tributacao: 'III', saude: false, mei: true },
     ],
   });
   const buscarServico = (perfil, id) => SERVICOS[perfil].find(sv => sv.id === id) || SERVICOS[perfil][0];
+
+  /**
+   * Famílias de regras: cada uma tem o próprio catálogo de SERVICOS e os próprios textos na página
+   * (elementos marcados com data-perfil="<id>"). Para um setor novo, crie a família, o catálogo e os textos.
+   */
+  const FAMILIAS = Object.freeze({
+    psi: { nome: 'Saúde e bem-estar', emoji: '🩺' },
+    tec: { nome: 'Tecnologia', emoji: '💻' },
+  });
+
+  /**
+   * Áreas de atuação, que é o que a pessoa escolhe. Cada área pertence a uma família e lista os
+   * serviços mais comuns dela (os demais serviços da família continuam disponíveis).
+   * Para uma área nova dentro de uma família existente, basta acrescentar um item aqui.
+   */
+  const AREAS = Object.freeze([
+    { id: 'psicologia', familia: 'psi', nome: 'Psicologia', emoji: '🧠', servicos: ['psicoterapia', 'avaliacao', 'palestras'],
+      descricao: 'Psicoterapia, avaliação psicológica, laudos e palestras. Com a redução de 60% da saúde na CBS/IBS.',
+      exemplo: { t: '👩‍⚕️ Exemplo de consultório', fat: 15000, desp: 2500 } },
+    { id: 'tecnologia', familia: 'tec', nome: 'Tecnologia (todas as áreas)', emoji: '💻', servicos: [],
+      descricao: 'Todos os serviços de TI: software, SaaS, dados, infraestrutura, design, segurança, cursos e manutenção.',
+      exemplo: { t: '💻 Exemplo de dev PJ', servico: 'dev', fat: 15000, desp: 800 } },
+    { id: 'desenvolvimento', familia: 'tec', nome: 'Desenvolvimento de software e apps', emoji: '👩‍💻', servicos: ['dev', 'custom', 'portais'],
+      descricao: 'Sistemas e aplicativos sob encomenda, licenciamento de software customizável e apps.',
+      exemplo: { t: '👩‍💻 Exemplo de dev PJ', fat: 15000, desp: 800 } },
+    { id: 'produtos-saas', familia: 'tec', nome: 'Produtos digitais e SaaS', emoji: '☁️', servicos: ['saas', 'portais', 'custom'],
+      descricao: 'Software por assinatura, plataformas e produtos digitais próprios.',
+      exemplo: { t: '☁️ Exemplo de SaaS', fat: 40000, desp: 6000, func: 6000 } },
+    { id: 'dados-ia', familia: 'tec', nome: 'Dados e inteligência artificial', emoji: '🤖', servicos: ['ia', 'dados', 'consultoria'],
+      descricao: 'Ciência de dados, IA, engenharia de dados, BI e processamento em nuvem.',
+      exemplo: { t: '🤖 Exemplo de dados e IA', fat: 18000, desp: 1500 } },
+    { id: 'infra-devops', familia: 'tec', nome: 'Infraestrutura, DevOps e suporte', emoji: '🛠️', servicos: ['devops', 'suporte', 'dados'],
+      descricao: 'Servidores, redes, nuvem, DevOps/SRE, hospedagem e suporte técnico a sistemas.',
+      exemplo: { t: '🛠️ Exemplo de DevOps', fat: 14000, desp: 900 } },
+    { id: 'seguranca', familia: 'tec', nome: 'Segurança da informação', emoji: '🔐', servicos: ['seguranca', 'consultoria', 'devops'],
+      descricao: 'Pentest, auditoria, adequação à LGPD e consultoria de segurança.',
+      exemplo: { t: '🔐 Exemplo de segurança', fat: 20000, desp: 1200 } },
+    { id: 'web-design', familia: 'tec', nome: 'Sites, design e UX/UI', emoji: '🎨', servicos: ['web', 'design'],
+      descricao: 'Criação de sites, web design, design de interfaces e de produto digital.',
+      exemplo: { t: '🎨 Exemplo de designer', fat: 9000, desp: 700 } },
+    { id: 'consultoria-ti', familia: 'tec', nome: 'Consultoria e gestão de TI', emoji: '📊', servicos: ['consultoria', 'seguranca', 'ia'],
+      descricao: 'Consultoria, arquitetura de soluções, gestão de projetos e de produtos de TI.',
+      exemplo: { t: '📊 Exemplo de consultoria', fat: 25000, desp: 1500 } },
+    { id: 'jogos', familia: 'tec', nome: 'Jogos digitais', emoji: '🎮', servicos: ['jogos', 'dev', 'design'],
+      descricao: 'Desenvolvimento de jogos sob encomenda, arte e interface para games.',
+      exemplo: { t: '🎮 Exemplo de estúdio de jogos', fat: 16000, desp: 1500 } },
+    { id: 'educacao-tech', familia: 'tec', nome: 'Cursos e treinamentos em tecnologia', emoji: '🎓', servicos: ['treinamento'],
+      descricao: 'Cursos, bootcamps e treinamentos de informática. Anexo III direto, sem depender do Fator R.',
+      exemplo: { t: '🎓 Exemplo de instrutor', fat: 10000, desp: 800 } },
+    { id: 'manutencao', familia: 'tec', nome: 'Manutenção de computadores', emoji: '🔧', servicos: ['reparo', 'suporte'],
+      descricao: 'Conserto e manutenção de computadores e periféricos. Pode ser MEI até R$ 81 mil por ano.',
+      exemplo: { t: '🔧 Exemplo de técnico', fat: 5000, desp: 500 } },
+  ]);
+
+  /** Área pelo id, aceitando os nomes antigos das abas ('psi' e 'tec'). */
+  const LEGADO_AREA = { psi: 'psicologia', tec: 'tecnologia' };
+  const buscarArea = id => AREAS.find(a => a.id === (LEGADO_AREA[id] || id)) || null;
+
+  /** Serviços da área primeiro (na ordem dela), depois os demais da mesma família. */
+  function servicosDaArea(area) {
+    const todos = SERVICOS[area.familia];
+    const principais = area.servicos.length ? area.servicos.map(id => todos.find(sv => sv.id === id)) : todos.slice();
+    return { principais, outros: todos.filter(sv => !principais.includes(sv)) };
+  }
 
   // ---------- formatação e entrada ----------
   const fmtMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -780,7 +833,7 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
     return P;
   }
 
-  const Calc = { REGRAS, SERVICOS, buscarServico, mei, brl, pct, numero, escapar, lerNumero, mascararNumero, irMensal, aliquotaEfetiva,
+  const Calc = { REGRAS, SERVICOS, FAMILIAS, AREAS, buscarArea, servicosDaArea, buscarServico, mei, brl, pct, numero, escapar, lerNumero, mascararNumero, irMensal, aliquotaEfetiva,
     autonoma, simples, proLaboreMinimoFatorR, proLaboreOtimo, tributosConsumo, presumido, simular, diagnostico, planoDeAcao };
   if (typeof module !== 'undefined' && module.exports) module.exports = Calc;
   raiz.Calc = Calc;
@@ -801,7 +854,8 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
 
   /** Estado único da interface. */
   const estado = {
-    perfil: 'psi',       // área ativa: 'psi' (psicologia) ou 'tec' (tecnologia)
+    area: Calc.AREAS[0], // área de atuação escolhida (ver Calc.AREAS)
+    perfil: 'psi',       // família de regras e textos da área: 'psi' ou 'tec'
     ano: 2027,
     proLabore: REGRAS.salarioMinimo,
     auto: true,          // true = a calculadora escolhe o pró-labore de menor imposto
@@ -888,7 +942,7 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
   }
 
   function renderDock({ melhor, carga }) {
-    const prefixo = (estado.perfil === 'tec' ? '💻 ' : '🧠 ') + (estado.cenario ? `${escapar(estado.cenario.titulo)} → ` : '');
+    const prefixo = estado.area.emoji + ' ' + (estado.cenario ? `${escapar(estado.cenario.titulo)} → ` : '');
     $('dockTxt').innerHTML = `${prefixo}${melhor.emoji} Melhor formato: ${melhor.nome} · <strong>${pct(carga)} · ${brl(melhor.liquido)}/mês</strong>`;
   }
 
@@ -941,9 +995,16 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
   }
   function encerrarCenario() { estado.cenario = null; $('cena').hidden = true; }
 
+  /** Cenário “exemplo da sua área”, montado a partir de Calc.AREAS. */
+  function exemploDaArea() {
+    const a = estado.area, ex = a.exemplo, principal = Calc.servicosDaArea(a).principais[0];
+    const base = { servico: principal.id, cont: 400, iss: 2, func: 0, exp: 0, pl: 'ideal', ano: 2027, saude: a.familia === 'psi', sel: 'best' };
+    return { ...base, ...ex, m: `${a.nome}, com ${brl(ex.fat)} por mês em “${principal.nome}”, já no menor imposto possível. Troque o serviço ou os valores para chegar ao seu caso.` };
+  }
+
   /** Carrega um cenário sobre os números da pessoa (sem acumular com o cenário anterior). */
   function simular(chave, rolar = true) {
-    const S = SIMS[chave];
+    const S = chave === 'exemploArea' ? exemploDaArea() : SIMS[chave];
     if (!S) return;
     const copia = estado.cenario ? estado.cenario.copia : copiarEstado();
     if (estado.cenario) restaurar(copia);
@@ -1034,52 +1095,96 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
   document.querySelector('.meter').style.background = `linear-gradient(90deg,var(--red-bg) 0 ${marca}%,var(--green-bg) ${marca}% 100%)`;
   document.querySelector('.meter .mark').style.left = `${marca}%`;
 
-  // ---------- abas e serviços ----------
+  // ---------- áreas e serviços ----------
   const rotuloTributacao = sv => (sv.tributacao === 'III' ? 'Anexo III direto' : 'Fator R (III ou V)');
 
-  function preencherServicos() {
-    const lista = Calc.SERVICOS[estado.perfil];
-    $('servico').innerHTML = lista.map(sv =>
-      `<option value="${sv.id}">${escapar(sv.nome)}${sv.tributacao === 'III' ? ' (Anexo III)' : ''}${sv.mei ? ' · MEI' : ''}</option>`).join('');
-    $('svcBody').innerHTML = lista.map(sv => `<tr data-servico="${sv.id}" tabindex="0" role="button" aria-label="Simular ${escapar(sv.nome)}">
+  const opcaoServico = sv => `<option value="${sv.id}">${escapar(sv.nome)}${sv.tributacao === 'III' ? ' (Anexo III)' : ''}${sv.mei ? ' · MEI' : ''}</option>`;
+  const linhaServico = sv => `<tr data-servico="${sv.id}" tabindex="0" role="button" aria-label="Simular ${escapar(sv.nome)}">
       <td><strong>${escapar(sv.nome)}</strong> <span class="simchip" style="margin:0 0 0 6px;padding:1px 8px">▶ Simular</span></td>
       <td class="cnae col-cnae">${sv.cnae}</td>
       <td>${rotuloTributacao(sv)}</td>
       <td>${sv.mei ? '✅ até R$ 81 mil/ano' : '—'}</td>
-      <td class="col-ref">${sv.saude ? 'Redução de 60% (saúde)' : 'Alíquota cheia'}</td></tr>`).join('');
+      <td class="col-ref">${sv.saude ? 'Redução de 60% (saúde)' : 'Alíquota cheia'}</td></tr>`;
+
+  /** Lista de serviços e tabela: os da área primeiro, depois os demais da mesma família. */
+  function preencherServicos() {
+    const { principais, outros } = Calc.servicosDaArea(estado.area);
+    const familia = Calc.FAMILIAS[estado.perfil].nome.toLowerCase();
+    $('servico').innerHTML = outros.length
+      ? `<optgroup label="Mais comuns em ${escapar(estado.area.nome)}">${principais.map(opcaoServico).join('')}</optgroup>
+         <optgroup label="Outros serviços de ${escapar(familia)}">${outros.map(opcaoServico).join('')}</optgroup>`
+      : principais.map(opcaoServico).join('');
+    $('servico').value = principais[0].id;
+    $('svcBody').innerHTML = principais.map(linhaServico).join('') + (outros.length
+      ? `<tr class="svc-grupo"><th colspan="5">Outros serviços de ${escapar(familia)}</th></tr>` + outros.map(linhaServico).join('') : '');
+  }
+
+  /** Opções dos dois seletores de área, agrupadas por setor. */
+  const EM_BREVE = ['⚖️ Advocacia', '📐 Arquitetura e engenharia', '📣 Marketing e comunicação', '🦷 Medicina e odontologia'];
+  function montarSeletoresDeArea() {
+    const grupos = Object.entries(Calc.FAMILIAS).map(([id, f]) =>
+      `<optgroup label="${f.emoji} ${escapar(f.nome)}">${Calc.AREAS.filter(a => a.familia === id)
+        .map(a => `<option value="${a.id}">${a.emoji} ${escapar(a.nome)}</option>`).join('')}</optgroup>`).join('');
+    $('area').innerHTML = grupos + `<optgroup label="🔜 Em breve">${EM_BREVE.map(n => `<option disabled>${n}</option>`).join('')}</optgroup>`;
+    $('areaNav').innerHTML = grupos;
+    // textos de cada família só aparecem quando a família está ativa
+    $('familias').textContent = Object.keys(Calc.FAMILIAS)
+      .map(f => `body:not([data-perfil="${f}"]) [data-perfil="${f}"]`).join(',') + '{display:none!important}';
+  }
+
+  /** Cartão-resumo da área: o que muda no imposto de quem trabalha com ela. */
+  function renderArea() {
+    const a = estado.area, { principais } = Calc.servicosDaArea(a);
+    const tags = [];
+    if (principais.some(sv => sv.tributacao === 'fatorR')) tags.push('⚖️ Fator R (Anexo III ou V)');
+    if (principais.some(sv => sv.tributacao === 'III')) tags.push('🟢 Anexo III direto');
+    if (principais.some(sv => sv.mei)) tags.push('🪪 Pode ser MEI');
+    tags.push(principais.some(sv => sv.saude) ? '🏥 −60% na CBS/IBS' : '📈 CBS/IBS cheios');
+    if (a.familia === 'tec') tags.push('🌎 Exportação isenta');
+    $('areaInfo').innerHTML = `${escapar(a.descricao)}<div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+    $('exemploT').textContent = a.exemplo.t;
+    $('area').value = $('areaNav').value = a.id;
   }
 
   const CHAVE_AREA = 'bussola-fiscal:area';
   const CHAVE_AREA_ANTIGA = 'terapia-fiscal:area'; // nome anterior da página
-  const lembrarArea = perfil => { try { localStorage.setItem(CHAVE_AREA, perfil); } catch (_) { /* navegação privada */ } };
+  const lembrarArea = id => { try { localStorage.setItem(CHAVE_AREA, id); } catch (_) { /* navegação privada */ } };
   const areaLembrada = () => { try { return localStorage.getItem(CHAVE_AREA) || localStorage.getItem(CHAVE_AREA_ANTIGA); } catch (_) { return null; } };
+  const areaDoEndereco = () => Calc.buscarArea(decodeURIComponent(location.hash.slice(1)));
 
-  /** Seção que está no alto da tela, para a troca de área não tirar a pessoa do lugar. */
+  /**
+   * Ponto de referência para a troca de área não tirar a pessoa do lugar: a primeira seção cujo
+   * início está na tela (o que muda acima dela não a desloca) ou, se nenhuma, a seção sob a barra.
+   */
   function ancoraAtual() {
     const alturaBarra = document.querySelector('nav.toc').offsetHeight;
-    const el = document.elementFromPoint(window.innerWidth / 2, alturaBarra + 8)?.closest('section, header');
+    const secoes = [...document.querySelectorAll('header, section')];
+    const el = secoes.find(sec => { const t = sec.getBoundingClientRect().top; return t >= 0 && t < window.innerHeight; })
+      || document.elementFromPoint(window.innerWidth / 2, alturaBarra + 8)?.closest('section, header');
     return el ? { el, topo: el.getBoundingClientRect().top } : null;
   }
 
-  /** Troca a área da página inteira (cartões do topo e seletor da barra fixa ficam sincronizados). */
-  function trocarPerfil(perfil, { atualizarEndereco = true } = {}) {
-    if (!Calc.SERVICOS[perfil]) return;
-    const mudou = perfil !== estado.perfil;
+  /** Troca a área da página inteira (seletor do topo e da barra fixa ficam sincronizados). */
+  function trocarArea(id, { atualizarEndereco = true } = {}) {
+    const area = Calc.buscarArea(id);
+    if (!area) return;
+    const mudou = area !== estado.area || !document.body.dataset.pronto;
     const ancora = mudou ? ancoraAtual() : null;
-    estado.perfil = perfil;
-    document.body.dataset.perfil = perfil;
-    document.querySelectorAll('[data-perfil-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.perfilTab === perfil));
+    Object.assign(estado, { area, perfil: area.familia, selecionado: null, auto: true });
+    document.body.dataset.perfil = area.familia;
+    document.body.dataset.pronto = '1';
     preencherServicos();
-    Object.assign(estado, { selecionado: null, auto: true });
+    renderArea();
     encerrarCenario();
-    lembrarArea(perfil);
-    if (atualizarEndereco) history.replaceState(null, '', perfil === 'tec' ? '#tecnologia' : '#psicologia');
+    lembrarArea(area.id);
+    if (atualizarEndereco) history.replaceState(null, '', '#' + area.id);
     render();
     if (ancora) window.scrollBy(0, ancora.el.getBoundingClientRect().top - ancora.topo);
     if (mudou) destacar();
   }
 
-  document.querySelectorAll('[data-perfil-tab]').forEach(b => b.addEventListener('click', () => trocarPerfil(b.dataset.perfilTab)));
+  montarSeletoresDeArea();
+  ['area', 'areaNav'].forEach(id => $(id).addEventListener('change', e => trocarArea(e.target.value)));
 
   $('servico').addEventListener('change', () => { Object.assign(estado, { selecionado: null }); editouAMao(); render(); destacar(); });
 
@@ -1094,13 +1199,11 @@ button,[role="button"]{-webkit-tap-highlight-color:transparent}
     if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); escolherServico(tr); }
   });
 
-  const PERFIL_DO_ENDERECO = { '#tecnologia': 'tec', '#psicologia': 'psi' };
   window.addEventListener('hashchange', () => {
-    const perfil = PERFIL_DO_ENDERECO[location.hash];
-    if (perfil && perfil !== estado.perfil) trocarPerfil(perfil, { atualizarEndereco: false });
+    const area = areaDoEndereco();
+    if (area && area !== estado.area) trocarArea(area.id, { atualizarEndereco: false });
   });
-  estado.perfil = null; // força a primeira montagem
-  trocarPerfil(PERFIL_DO_ENDERECO[location.hash] || (Calc.SERVICOS[areaLembrada()] ? areaLembrada() : 'psi'), { atualizarEndereco: false });
+  trocarArea((areaDoEndereco() || Calc.buscarArea(areaLembrada()) || Calc.AREAS[0]).id, { atualizarEndereco: false });
 
   // ---------- quiz ----------
   const QUIZ = {
